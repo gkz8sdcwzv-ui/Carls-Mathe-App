@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lineare Algebra – Lernapp (Wirtschaftsmathematik Hohenheim)</title>
+<title>Wirtschaftsmathematik – Lernapp (Hohenheim)</title>
 <style>
 :root{--bg:#f4f6f9;--card:#fff;--fg:#1c2330;--mut:#667085;--pri:#1f5fbf;--prifg:#fff;--ok:#1a7f37;--bad:#c62828;--bd:#d6dbe3;--okbg:#e6f4ea;--badbg:#fdecea}
 @media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--fg:#e8ebf0;--mut:#9aa4b2;--pri:#6ea8ff;--prifg:#0b1220;--ok:#4cc26a;--bad:#ff7b7b;--bd:#343c4a;--okbg:#17321f;--badbg:#3a1c1c}}
@@ -57,11 +57,14 @@ table.info td,table.info th{border:1px solid var(--bd);padding:.3rem .6rem;text-
 .eq{margin:.2rem 0 .2rem 1rem}
 ul{padding-left:1.2rem;margin:.4rem 0}
 .fs h3{margin:1rem 0 .3rem;color:var(--pri)}
+.fs h2{margin-top:1.6rem;border-bottom:1px solid var(--bd);padding-bottom:.3rem}
+.fs h2:first-child{margin-top:.1rem}
+sup,sub{line-height:0}
 </style>
 </head>
 <body>
 <header><div class="in">
-<h1>Lineare Algebra · Lernapp</h1>
+<h1>Wirtschaftsmathematik · Lernapp</h1>
 <nav>
 <button data-v="home">Start</button>
 <button data-v="mc">Multiple Choice</button>
@@ -109,7 +112,10 @@ function poly(ts){let s='';ts.forEach(([c,v])=>{c=toF(c);if(fz(c))return;const n
  const body=(a==='1'&&v?'':a+(v&&c.d!==1?'·':''))+v;s+=s?(neg?' − ':' + ')+body:(neg?'−':'')+body});return s||'0'}
 const VARS=['x₁','x₂','x₃','x₄'];
 /* ===== Aufgaben-Bausteine ===== */
-const TOP={vek:'Vektoren',mat:'Matrizenrechnung',bes:'Besondere Matrizen',det:'Determinante',inv:'Inverse',rang:'Rang',lgs:'LGS & Gauß',qf:'Quadratische Formen'};
+const TOP={vek:'Vektoren',mat:'Matrizenrechnung',bes:'Besondere Matrizen',det:'Determinante',inv:'Inverse',rang:'Rang',lgs:'LGS & Gauß',qf:'Quadratische Formen',
+ abl:'Ableitungsregeln',krm:'Monotonie & Krümmung',app:'Differential & Taylor',ela:'Änderungsraten & Elastizität',gw:'Grenzwerte, Newton & L’Hospital',
+ ext:'Lokale Extremwerte',glo:'Globale Extrema',wp:'Wendepunkte',oek:'Ökonomische Optimierung'};
+const CHAP=[['Kapitel 1 · Lineare Algebra',['vek','mat','bes','det','inv','rang','lgs','qf']],['Kapitel 2 · Differentiation',['abl','krm','app','ela','gw']],['Kapitel 3 · Optimierung',['ext','glo','wp','oek']]];
 const T=(topic,title,prompt,parts,sol)=>({topic,title,prompt,parts,sol});
 const num=(label,ans,o)=>Object.assign({t:'num',label,ans},o||{});
 const mat=(label,ans)=>({t:'mat',label,ans});
@@ -231,6 +237,97 @@ function tQFc(p,q,r,al,be){const a=toF(p),b=fdiv(toF(q),fr(2)),c=toF(r),H=[[fr(0
  return T('qf','Quadratische Form unter Nebenbedingung',`Gegeben ist Q(x₁, x₂) = ${poly([[a,'x₁²'],[toF(q),'x₁x₂'],[c,'x₂²']])} unter der Nebenbedingung ${poly([[al,'x₁'],[be,'x₂']])} = 0.`,
  [mat('Geränderte Koeffizientenmatrix =',H),num('Determinante der geränderten Matrix =',d),sc('Unter der Nebenbedingung ist Q …',['positiv definit','negativ definit'],d.n<0?0:1,true)],
  `Geränderte Matrix: ${M([[0,'α','β'],['α','a','b'],['β','b','c']])} = ${M(H)} mit Determinante ${fstr(d)}. Regel (eine Nebenbedingung, zwei Variablen): Determinante &lt; 0 → positiv definit unter der NB; Determinante &gt; 0 → negativ definit unter der NB. Hier: ${d.n<0?'positiv':'negativ'} definit. Kontrolle: NB nach einer Variablen auflösen und in Q einsetzen.`)}
+/* ===== Analysis-Bausteine (Kapitel 2 und 3) ===== */
+function fx(s){return new Function('x','y','return '+s.replace(/-(?=[a-zA-Z(])/g,'-1*').replace(/\^/g,'**').replace(/\b(exp|sqrt)\(/g,'Math.$1(').replace(/\bln\(/g,'Math.log('))}
+function bal(s,i){let d=0;for(let j=i;j<s.length;j++){if(s[j]==='(')d++;else if(s[j]===')'&&--d===0)return j}throw new Error('Klammerfehler: '+s)}
+function fm0(s){let o='';for(let i=0;i<s.length;i++){
+  if(s.startsWith('exp(',i)){const j=bal(s,i+3);o+='e\u0001'+fm0(s.slice(i+4,j))+'\u0002';i=j}
+  else if(s.startsWith('sqrt(',i)){const j=bal(s,i+4);o+='√('+fm0(s.slice(i+5,j))+')';i=j}
+  else if(s[i]==='^'){if(s[i+1]==='('){const j=bal(s,i+1);o+='\u0001'+fm0(s.slice(i+2,j))+'\u0002';i=j}else{const m=/^-?[\d.]+|^[a-z]/.exec(s.slice(i+1));o+='\u0001'+m[0]+'\u0002';i+=m[0].length}}
+  else o+=s[i]}
+ return o}
+function fm(s,v){let o=fm0(s).replace(/(\d)\*(?=[a-zA-Z(√])/g,'$1').replace(/\*/g,'·').replace(/([^\s(·\/\u0001])([+\-])/g,'$1 $2 ').replace(/-/g,'−').replace(/(\d)\.(\d)/g,'$1,$2');
+ if(v)o=o.replace(/x/g,v);return o.replace(/\u0001/g,'<sup>').replace(/\u0002/g,'</sup>')}
+const rd=(v,d)=>Math.round(v*Math.pow(10,d))/Math.pow(10,d);
+const pz=v=>par(nz(v));
+const nz=(v,d)=>nstr(rd(v,d||4));
+const nv=(label,v,dec)=>{need(isFinite(v),'kein Zahlenwert: '+label);const r=Math.round(v);return Math.abs(v-r)<1e-9?num(label,fr(r)):num(label+` (auf ${dec||2} Dezimalstellen)`,v,{dec:dec||2})};
+const nd=(f,a)=>(f(a+1e-5)-f(a-1e-5))/2e-5;
+function chkD(fs,ds,a){const f=fx(fs),d=fx(ds);[a,a+0.3].forEach(t=>{const v=d(t),n=nd(f,t);if(isFinite(v)&&isFinite(n))need(Math.abs(v-n)<=1e-4*(1+Math.abs(v)),`Ableitung von ${fs} bei x = ${t}`)});need(isFinite(d(a)),'Ableitung nicht definiert: '+ds);return d}
+function nsc(g,lo,hi){let n=0,p=0;for(let i=0;i<=4000;i++){const v=g(lo+(hi-lo)*i/4000),s=Math.abs(v)<1e-9?0:Math.sign(v);if(s&&p&&s!==p)n++;if(s)p=s}return n}
+const zero=(v,m)=>need(Math.abs(v)<1e-7,m);
+/* --- Kapitel 2: Differentiation --- */
+function tAbl(fs,ds,a,rule,d2s){const d=chkD(fs,ds,a),A=nstr(a),parts=[nv(`f′(${A}) =`,d(a))];let sol=`${rule}: f′(x) = ${fm(ds)}. Einsetzen von x = ${A}: f′(${A}) = ${nz(d(a))}.`;
+ if(d2s){const d2=chkD(ds,d2s,a);parts.push(nv(`f″(${A}) =`,d2(a)));sol+=` Nochmals ableiten: f″(x) = ${fm(d2s)}, also f″(${A}) = ${nz(d2(a))}.`}
+ return T('abl',d2s?'Erste und zweite Ableitung':'Ableitung – '+rule,`Gegeben ist f(x) = ${fm(fs)}. Berechnen Sie die Ableitung${d2s?'en f′ und f″':''} an der Stelle x = ${A}.`,parts,sol)}
+function tTang(fs,ds,a){const f=fx(fs),d=chkD(fs,ds,a),m=d(a),t=f(a)-m*a,A=nstr(a);
+ return T('abl','Tangentengleichung',`Bestimmen Sie die Tangente y = m·x + t an den Graphen von f(x) = ${fm(fs)} an der Stelle x = ${A}.`,[nv('Steigung m =',m),nv('Achsenabschnitt t =',t)],
+ `f′(x) = ${fm(ds)} → m = f′(${A}) = ${nz(m)}. Berührpunkt: f(${A}) = ${nz(f(a))}. Tangente: y = f(a) + f′(a)(x − a), also t = f(a) − m·a = ${nz(t)}.`)}
+function tImpl(Fs,Fxs,Fys,x0,y0){const F=fx(Fs),Fx=fx(Fxs),Fy=fx(Fys),h=1e-5,c=F(x0,y0);
+ need(Math.abs(Fx(x0,y0)-(F(x0+h,y0)-F(x0-h,y0))/(2*h))<1e-4&&Math.abs(Fy(x0,y0)-(F(x0,y0+h)-F(x0,y0-h))/(2*h))<1e-4,'tImpl '+Fs);need(Math.abs(c-Math.round(c))<1e-9&&Math.abs(Fy(x0,y0))>1e-9,'tImpl c');
+ const yp=-Fx(x0,y0)/Fy(x0,y0);
+ return T('abl','Implizite Differentiation',`Durch die Gleichung ${fm(Fs)} = ${nstr(Math.round(c))} ist y implizit als Funktion von x gegeben. Berechnen Sie die Steigung y′ im Punkt (x, y) = (${nstr(x0)}; ${nstr(y0)}).`,[nv('y′ =',yp)],
+ `Beide Seiten nach x ableiten und dabei y als Funktion von x behandeln (Kettenregel!), dann nach y′ auflösen. Das ergibt y′ = −(${fm(Fxs)}) / (${fm(Fys)}). Einsetzen des Punktes: y′ = −(${nz(Fx(x0,y0))}) / (${nz(Fy(x0,y0))}) = ${nz(yp)}.`)}
+function tMono(fs,ds,d2s,r1,r2,xw){const d=chkD(fs,ds,r1),d2=chkD(ds,d2s,xw);zero(d(r1),'tMono r1');zero(d(r2),'tMono r2');zero(d2(xw),'tMono xw');need(r1<r2&&nsc(d,-50,50)===2&&nsc(d2,-50,50)===1,'tMono Vorzeichen');
+ const up=d((r1+r2)/2)>0,cv=d2(xw+1)>0;
+ return T('krm','Monotonie und Krümmung',`Gegeben ist f(x) = ${fm(fs)}.`,
+ [nv('Kleinere Nullstelle von f′: x =',r1),nv('Größere Nullstelle von f′: x =',r2),sc('Zwischen diesen beiden Stellen ist f …',['streng monoton steigend','streng monoton fallend'],up?0:1,true),nv('Nullstelle von f″: x =',xw),sc('Rechts von dieser Stelle ist f …',['streng konvex (f″ &gt; 0)','streng konkav (f″ &lt; 0)'],cv?0:1,true)],
+ `f′(x) = ${fm(ds)} = 0 → x = ${nz(r1)} und x = ${nz(r2)}. Dazwischen ist f′ ${up?'&gt; 0 → f steigt':'&lt; 0 → f fällt'}, außerhalb ist es umgekehrt. f″(x) = ${fm(d2s)} = 0 → x = ${nz(xw)}. Rechts davon ist f″ ${cv?'&gt; 0 → konvex, links davon konkav':'&lt; 0 → konkav, links davon konvex'}.`)}
+function tDiffl(fs,ds,a,dx){const f=fx(fs),d=chkD(fs,ds,a),dy=d(a)*dx,D=f(a+dx)-f(a),A=nstr(a);
+ return T('app','Differential',`Gegeben ist f(x) = ${fm(fs)}. Die Variable x ändert sich von x = ${A} um dx = ${nstr(dx)}.`,[nv('Differential dy =',dy,3),nv('Tatsächliche Änderung Δy = f(x + dx) − f(x) =',D,3)],
+ `dy = f′(x)·dx mit f′(x) = ${fm(ds)}: f′(${A}) = ${nz(d(a))}, also dy = ${nz(d(a))}·${pz(dx)} = ${nz(dy)}. Zum Vergleich: Δy = f(${nstr(rd(a+dx,6))}) − f(${A}) = ${nz(D)}. Das Differential ist die lineare Näherung der tatsächlichen Änderung.`)}
+function tTaylor(fs,d1s,d2s,a,x){const f=fx(fs),d1=chkD(fs,d1s,a),d2=chkD(d1s,d2s,a),h=x-a,T1=f(a)+d1(a)*h,T2=T1+d2(a)/2*h*h,A=nstr(a),X=nstr(x);
+ return T('app','Lineare und quadratische Approximation (Taylor)',`Approximieren Sie f(x) = ${fm(fs)} um die Entwicklungsstelle a = ${A} und berechnen Sie damit Näherungswerte für f(${X}).`,
+ [nv(`f(${A}) =`,f(a),4),nv(`f′(${A}) =`,d1(a),4),nv(`f″(${A}) =`,d2(a),4),nv(`Lineare Näherung für f(${X}) =`,T1,4),nv(`Quadratische Näherung für f(${X}) =`,T2,4)],
+ `f′(x) = ${fm(d1s)}, f″(x) = ${fm(d2s)}. Linear: f(x) ≈ f(a) + f′(a)(x − a) = ${nz(f(a))} + ${pz(rd(d1(a),4))}·${pz(rd(h,6))} = ${nz(T1)}. Quadratisch (Taylor-Polynom 2. Ordnung): zusätzlich + ½·f″(a)(x − a)² → ${nz(T2)}. Exakter Wert: f(${X}) = ${nz(f(x),5)}.`)}
+function tEla(fs,ds,a,o){o=o||{};const v=o.v||'x',fn=o.fn||'f',f=fx(fs),d=chkD(fs,ds,a),e=a*d(a)/f(a),ab=Math.abs(e),A=nstr(a);need(Math.abs(ab-1)>1e-6||Math.abs(ab-1)<1e-12,'tEla');
+ const k=ab<1e-12?3:Math.abs(ab-1)<1e-12?2:ab>1?0:1;
+ return T('ela',o.title||'Elastizität',(o.prompt||'Gegeben ist')+` ${fn}(${v}) = ${fm(fs,v)}. Berechnen Sie die Elastizität von ${fn} bezüglich ${v} an der Stelle ${v} = ${A}.`,
+ [nv('ε =',e),sc(`${fn} ist an dieser Stelle …`,['elastisch (|ε| &gt; 1)','unelastisch (0 &lt; |ε| &lt; 1)','proportional elastisch (|ε| = 1)','vollkommen unelastisch (ε = 0)'],k,true)],
+ `ε = ${fn}′(${v})·${v} / ${fn}(${v}) mit ${fn}′(${v}) = ${fm(ds,v)}. An der Stelle ${v} = ${A}: ${fn}(${A}) = ${nz(f(a))}, ${fn}′(${A}) = ${nz(d(a))} → ε = ${pz(rd(d(a),4))}·${pz(a)} / ${pz(rd(f(a),4))} = ${nz(e)}. Bedeutung: Steigt ${v} um 1 %, ändert sich ${fn} näherungsweise um ${nz(e,2)} %.`)}
+function tRate(fs,ds,a,b){const f=fx(fs),d=chkD(fs,ds,a),q=(f(b)-f(a))/(b-a),A=nstr(a),B=nstr(b);
+ return T('ela','Änderungsraten',`Gegeben ist f(x) = ${fm(fs)}.`,[nv(`Durchschnittliche Änderungsrate im Intervall [${A}; ${B}] =`,q),nv(`Momentane Änderungsrate an der Stelle x = ${A}:`,d(a)),nv(`Relative (proportionale) Änderungsrate f′/f an der Stelle x = ${A}:`,d(a)/f(a),4)],
+ `Durchschnittlich (Differenzenquotient): (f(${B}) − f(${A})) / (${B} − ${par(A)}) = (${nz(f(b))} − ${par(nz(f(a)))}) / ${nz(b-a)} = ${nz(q)}. Momentan (Differentialquotient): f′(x) = ${fm(ds)}, f′(${A}) = ${nz(d(a))}. Relativ: f′(${A}) / f(${A}) = ${nz(d(a))} / ${par(nz(f(a)))} = ${nz(d(a)/f(a))}.`)}
+function tNewton(fs,ds,x0){const f=fx(fs),d=chkD(fs,ds,x0),x1=x0-f(x0)/d(x0),x2=x1-f(x1)/d(x1);
+ return T('gw','Newton-Verfahren',`Bestimmen Sie näherungsweise eine Nullstelle von f(x) = ${fm(fs)} mit dem Newton-Verfahren. Startwert: x₀ = ${nstr(x0)}.`,[nv('x₁ =',x1,4),nv('x₂ =',x2,4)],
+ `Iterationsvorschrift: x<sub>n+1</sub> = x<sub>n</sub> − f(x<sub>n</sub>) / f′(x<sub>n</sub>) mit f′(x) = ${fm(ds)}. x₁ = ${nstr(x0)} − ${par(nz(f(x0)))} / ${par(nz(d(x0)))} = ${nz(x1,5)}. x₂ = ${nz(x1,5)} − ${par(nz(f(x1),5))} / ${par(nz(d(x1),5))} = ${nz(x2,5)}. Kontrolle: f(x₂) = ${nz(f(x2),5)} liegt schon nahe bei 0.`)}
+function tLH(ns,ds,a){const k=ns.length-1,N=ns.map(fx),D=ds.map(fx);for(let i=0;i<k;i++){zero(N[i](a),'tLH Zähler '+ns[i]);zero(D[i](a),'tLH Nenner '+ds[i]);chkD(ns[i],ns[i+1],a);chkD(ds[i],ds[i+1],a)}
+ need(Math.abs(D[k](a))>1e-9,'tLH Nenner 0');const L=N[k](a)/D[k](a),q=N[0](a+1e-3)/D[0](a+1e-3);need(Math.abs(q-L)<0.02*(1+Math.abs(L)),'tLH Kontrolle '+ns[0]);
+ const A=nstr(a),qs=i=>`(${fm(ns[i])}) / (${fm(ds[i])})`;
+ return T('gw','Regel von L’Hospital',`Berechnen Sie den Grenzwert von ${qs(0)} für x → ${A}.`,[nv('Grenzwert =',L)],
+ `Einsetzen von x = ${A} liefert den unbestimmten Ausdruck „0/0“. L’Hospital: Zähler und Nenner getrennt ableiten (nicht die Quotientenregel!)${k>1?', hier '+k+'-mal, weil nach dem ersten Schritt wieder „0/0“ entsteht':''}: `+ns.slice(1).map((_,i)=>qs(i+1)).join(' → ')+` → für x = ${A}: ${nz(N[k](a))} / ${par(nz(D[k](a)))} = ${nz(L)}.`)}
+/* --- Kapitel 3: Optimierung --- */
+const XT=['lokales Maximum','lokales Minimum'];
+function tExtr(fs,ds,d2s,xs,o){o=o||{};const f=fx(fs),lo=o.lo===undefined?-20:o.lo,hi=o.hi===undefined?20:o.hi,d=chkD(fs,ds,xs[0]),d2=chkD(ds,d2s,xs[0]),parts=[];
+ need(nsc(d,lo,hi)===xs.length,'tExtr: Anzahl stationärer Punkte '+fs);let sol=`Notwendige Bedingung: f′(x) = ${fm(ds)} = 0. Hinreichende Bedingung über f″(x) = ${fm(d2s)}: f″ &lt; 0 → lokales Maximum, f″ &gt; 0 → lokales Minimum.`;
+ xs.forEach((x,i)=>{zero(d(x),'tExtr f′≠0 '+fs);const c=d2(x);need(Math.abs(c)>1e-6,'tExtr f″=0');const pre=xs.length>1?`${i+1}. stationäre Stelle (von links): `:'Stationäre Stelle: ';
+  parts.push(nv(pre+'x =',x),nv('f″ an dieser Stelle =',c),sc('Dort liegt ein …',XT,c<0?0:1,true),nv('Funktionswert dort =',f(x)));
+  sol+=` x = ${nz(x)}: f″ = ${nz(c)} ${c<0?'&lt; 0':'&gt; 0'} → ${XT[c<0?0:1]} mit f(${nz(x)}) = ${nz(f(x))}.`});
+ return T('ext',o.title||'Lokale Extremwerte',`Bestimmen Sie alle stationären Punkte von f(x) = ${fm(fs)}${o.dom?' ('+o.dom+')':''} und klassifizieren Sie sie.`,parts,sol)}
+function tGlob(fs,ds,a,b,xs){const f=fx(fs),d=chkD(fs,ds,(a+b)/2);xs.forEach(x=>{zero(d(x),'tGlob f′≠0');need(x>a&&x<b,'tGlob außerhalb')});need(nsc(d,a,b)===xs.length,'tGlob: Anzahl stationärer Punkte '+fs);
+ const c=[a].concat(xs,[b]),v=c.map(f),mx=Math.max.apply(null,v),mn=Math.min.apply(null,v),im=v.indexOf(mx),il=v.indexOf(mn);
+ need(v.filter(t=>Math.abs(t-mx)<1e-9).length===1&&v.filter(t=>Math.abs(t-mn)<1e-9).length===1,'tGlob nicht eindeutig');
+ for(let i=0;i<=2000;i++){const t=f(a+(b-a)*i/2000);need(t<=mx+1e-9&&t>=mn-1e-9,'tGlob Kontrolle')}
+ return T('glo','Globale Extrema auf einem Intervall',`Bestimmen Sie das globale Maximum und das globale Minimum von f(x) = ${fm(fs)} auf dem abgeschlossenen Intervall [${nstr(a)}; ${nstr(b)}].`,
+ [nv('Globale Maximumstelle x =',c[im]),nv('Maximalwert =',mx),nv('Globale Minimumstelle x =',c[il]),nv('Minimalwert =',mn)],
+ `Extremwertsatz: Eine stetige Funktion nimmt auf einem abgeschlossenen, beschränkten Intervall Maximum und Minimum an. Kandidaten sind die stationären Punkte im Inneren (f′(x) = ${fm(ds)} = 0 → ${xs.length?'x = '+xs.map(x=>nz(x)).join(', x = '):'keine im Intervall'}) und die beiden Randpunkte. Funktionswerte vergleichen: ${c.map((x,i)=>`f(${nz(x)}) = ${nz(v[i])}`).join(', ')}. Größter Wert: ${nz(mx)} bei x = ${nz(c[im])}; kleinster Wert: ${nz(mn)} bei x = ${nz(c[il])}.`)}
+function tWP(fs,ds,d2s,xs,o){o=o||{};const f=fx(fs),lo=o.lo===undefined?-20:o.lo,hi=o.hi===undefined?20:o.hi;chkD(fs,ds,xs[0]);const d2=chkD(ds,d2s,xs[0]),parts=[];need(nsc(d2,lo,hi)===xs.length,'tWP: Anzahl '+fs);
+ let sol=`f′(x) = ${fm(ds)}, f″(x) = ${fm(d2s)}. Ein Wendepunkt liegt vor, wo f″ = 0 ist und f″ das Vorzeichen wechselt (die Krümmung sich ändert).`;
+ xs.forEach((x,i)=>{zero(d2(x),'tWP f″≠0');const l=d2(x-1e-3),r=d2(x+1e-3);need(l*r<0,'tWP kein Vorzeichenwechsel');const pre=xs.length>1?`${i+1}. Wendestelle (von links): `:'Wendestelle: ';
+  parts.push(nv(pre+'x =',x),nv('Funktionswert dort =',f(x)),sc('Die Krümmung wechselt dort von …',['konkav zu konvex','konvex zu konkav'],l<0?0:1,true));
+  sol+=` x = ${nz(x)}: f″ wechselt von ${l<0?'− nach + (konkav → konvex)':'+ nach − (konvex → konkav)'}, f(${nz(x)}) = ${nz(f(x))}.`});
+ return T('wp','Wendepunkte',`Bestimmen Sie die Wendepunkte von f(x) = ${fm(fs)}${o.dom?' ('+o.dom+')':''}.`,parts,sol)}
+function tGewinn(ps,Ks,Gs,dGs,d2Gs,xs,o){o=o||{};const p=fx(ps),K=fx(Ks),G=fx(Gs),d=chkD(Gs,dGs,xs),d2=chkD(dGs,d2Gs,xs);[1,2.5,xs].forEach(t=>zero(G(t)-(t*p(t)-K(t)),'tGewinn G '+Gs));zero(d(xs),'tGewinn G′');need(d2(xs)<0&&xs>0&&nsc(d,0.001,o.hi||1000)===1,'tGewinn Max');
+ return T('oek','Gewinnmaximierung',`${o.prompt||'Ein Monopolist'} hat die Preis-Absatz-Funktion p(x) = ${fm(ps)} und die Kostenfunktion K(x) = ${fm(Ks)} (x = Menge, x &gt; 0). Bestimmen Sie das Gewinnmaximum.`,
+ [nv('Gewinnmaximale Menge x* =',xs),nv('Zugehöriger Preis p* =',p(xs)),nv('Maximaler Gewinn G(x*) =',G(xs))],
+ `Erlös E(x) = p(x)·x, Gewinn G(x) = E(x) − K(x) = ${fm(Gs)}. Notwendig: G′(x) = ${fm(dGs)} = 0 → x* = ${nz(xs)} (für x &gt; 0). Hinreichend: G″(x) = ${fm(d2Gs)}, G″(x*) = ${nz(d2(xs))} &lt; 0 → Maximum. Preis: p(${nz(xs)}) = ${nz(p(xs))}, Gewinn: G(${nz(xs)}) = ${nz(G(xs))}. (Gleichbedeutend: Grenzerlös = Grenzkosten.)`)}
+function tStk(Ks,ks,dks,d2ks,xs){const K=fx(Ks),k=fx(ks),d=chkD(ks,dks,xs),d2=chkD(dks,d2ks,xs);[1,2.5,xs].forEach(t=>zero(k(t)-K(t)/t,'tStk k '+ks));zero(d(xs),'tStk k′');need(d2(xs)>0&&nsc(d,0.001,1000)===1,'tStk Min');
+ return T('oek','Minimale Stückkosten',`Ein Betrieb produziert mit der Kostenfunktion K(x) = ${fm(Ks)} (x &gt; 0). Bei welcher Menge sind die Stückkosten k(x) = K(x)/x minimal?`,
+ [nv('Menge mit minimalen Stückkosten x =',xs),nv('Minimale Stückkosten k(x) =',k(xs)),nv("Grenzkosten K′(x) an dieser Stelle =",rd(nd(K,xs),6))],
+ `k(x) = K(x)/x = ${fm(ks)}. k′(x) = ${fm(dks)} = 0 → x = ${nz(xs)}. k″(x) = ${fm(d2ks)}, k″(${nz(xs)}) = ${nz(d2(xs))} &gt; 0 → Minimum. k(${nz(xs)}) = ${nz(k(xs))}. Im Stückkostenminimum (Betriebsoptimum) sind Grenzkosten und Stückkosten gleich: K′(${nz(xs)}) = ${nz(nd(K,xs))}.`)}
+function tErl(ps,Es,dEs,xs){const p=fx(ps),E=fx(Es),d=chkD(Es,dEs,xs);[1,2.5,xs].forEach(t=>zero(E(t)-t*p(t),'tErl'));zero(d(xs),'tErl E′');need(nd(d,xs)<0,'tErl Max');
+ return T('oek','Erlösmaximierung',`Die Preis-Absatz-Funktion eines Anbieters lautet p(x) = ${fm(ps)}. Bestimmen Sie das Erlösmaximum.`,[nv('Erlösmaximale Menge x =',xs),nv('Zugehöriger Preis p =',p(xs)),nv('Maximaler Erlös E =',E(xs))],
+ `E(x) = p(x)·x = ${fm(Es)}. E′(x) = ${fm(dEs)} = 0 → x = ${nz(xs)}. E″ &lt; 0 → Maximum. p(${nz(xs)}) = ${nz(p(xs))}, E(${nz(xs)}) = ${nz(E(xs))}. Im Erlösmaximum ist die Preiselastizität der Nachfrage genau −1.`)}
 /* ===== Oberfläche ===== */
 const $=(s,r)=>(r||document).querySelector(s);
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e}
@@ -238,7 +335,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 function parseNum(s){s=String(s).replace(/\s/g,'').replace(/−/g,'-').replace(/,/g,'.');const re=/^[+-]?(\d+\.?\d*|\.\d+)$/;
  if(s.indexOf('/')>=0){const p=s.split('/');if(p.length!==2||!re.test(p[0])||!re.test(p[1])||parseFloat(p[1])===0)return NaN;return parseFloat(p[0])/parseFloat(p[1])}
  return re.test(s)?parseFloat(s):NaN}
-function ansStr(p){if(p.t==='num'){const a=p.ans;if(typeof a==='number')return nstr(Math.round(a*100)/100);return fstr(a)+(a.d!==1?' (≈ '+nstr(Math.round(fval(a)*1000)/1000)+')':'')}
+function ansStr(p){if(p.t==='num'){const a=p.ans;if(typeof a==='number')return nstr(rd(a,p.dec||2));return fstr(a)+(a.d!==1?' (≈ '+nstr(Math.round(fval(a)*1000)/1000)+')':'')}
  if(p.t==='mat')return M(p.ans);if(p.t==='sc')return p.opts[p.ans];return p.ans.map(k=>p.opts[k]).join(' &nbsp;|&nbsp; ')}
 let UID=0;
 function renderTask(task,mode,idx){
@@ -255,7 +352,7 @@ function renderTask(task,mode,idx){
   c.fb=el('div','fb');d.appendChild(c.fb);box.appendChild(d);return c});
  function grade(reveal){let sum=0;
   task.parts.forEach((p,k)=>{const c=ctrls[k];let s=0;
-   if(p.t==='num'){const v=parseNum(c.ins[0].value),ok=!isNaN(v)&&Math.abs(v-fval(p.ans))<=(p.tol||0.006);s=ok?1:0;mark(c.ins[0],ok)}
+   if(p.t==='num'){const v=parseNum(c.ins[0].value),ok=!isNaN(v)&&Math.abs(v-fval(p.ans))<=(p.tol||(p.dec?0.6*Math.pow(10,-p.dec):0.006));s=ok?1:0;mark(c.ins[0],ok)}
    else if(p.t==='mat'){const flat=[].concat.apply([],p.ans);let n=0;flat.forEach((a,j)=>{const v=parseNum(c.ins[j].value),ok=!isNaN(v)&&Math.abs(v-fval(a))<=0.006;if(ok)n++;mark(c.ins[j],ok)});s=n/flat.length}
    else{let ok=true,any=false;c.labs.forEach((l,j)=>{const should=p.t==='sc'?c.order[j]===p.ans:p.ans.indexOf(c.order[j])>=0,is=c.ins[j].checked;if(is)any=true;if(should!==is)ok=false;
      l.classList.remove('optok','optbad');if(is)l.classList.add(should?'optok':'optbad');else if(reveal&&should)l.classList.add('optok')});s=ok&&any?1:0}
@@ -269,7 +366,7 @@ function renderTask(task,mode,idx){
   box.addEventListener('keydown',e=>{if(e.key==='Enter')grade(false)})}
  return{box,grade,showSol,lock}}
 /* ===== Speicher ===== */
-const KEY='la_lernapp_v1';
+const KEY='wm_lernapp_v2';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
 function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const bonus=p=>p>=85?3:p>=70?2:p>=50?1:0;
@@ -278,17 +375,17 @@ const MCQ=[];
 function q(topic,text,opts,ans,expl){const multi=Array.isArray(ans);MCQ.push(T(topic,multi?'Multiple Choice':'Single Choice',text,[multi?mc('',opts,ans):sc('',opts,ans)],expl))}
 // Vektoren
 q('vek','Zwei Vektoren v und w (beide ungleich dem Nullvektor) sind orthogonal, wenn …',['v′w = 0','v′w = 1','‖v‖ = ‖w‖','v = λw für eine Zahl λ'],0,'Orthogonal (senkrecht) heißt: inneres Produkt v′w = 0, also cos γ = 0 und γ = 90°.');
-q('vek','Wie lang ist der Vektor v = (3, 4)′?',['5','7','25','√7'],0,'‖v‖ = √(v′v) = √(3² + 4²) = √25 = 5.');
-q('vek','Welcher Vektor ist der normierte Vektor zu v = (3, 4)′?',['(0,6; 0,8)′','(3/7; 4/7)′','(1; 1)′','(0,75; 1)′'],0,'Normieren heißt durch die Länge teilen: ṽ = v/‖v‖ = (3/5; 4/5)′. Der normierte Vektor hat die Länge 1.');
+q('vek','Wie lang ist der Vektor v = (6, 8)′?',['10','14','100','√14'],0,'‖v‖ = √(v′v) = √(6² + 8²) = √100 = 10.');
+q('vek','Welcher Vektor ist der normierte Vektor zu v = (5, 12)′?',['(5/13; 12/13)′','(5/17; 12/17)′','(1; 1)′','(5/12; 1)′'],0,'Normieren heißt durch die Länge teilen: ‖v‖ = √(25 + 144) = 13, also ṽ = (5/13; 12/13)′. Der normierte Vektor hat die Länge 1.');
 q('vek','Für zwei Vektoren gilt v′w &lt; 0. Der Winkel γ zwischen ihnen ist …',['größer als 90° (stumpf)','genau 90°','kleiner als 90° (spitz)','nicht definiert'],0,'cos γ = v′w/(‖v‖·‖w‖). Der Nenner ist positiv, also cos γ &lt; 0 und damit γ &gt; 90°.');
-q('vek','Die Vektoren v = (1, 2)′ und w = (2, 4)′ sind …',['linear abhängig','linear unabhängig','orthogonal','orthonormal'],0,'w = 2v, also ist ein Vektor ein Vielfaches des anderen → linear abhängig. (v′w = 10 ≠ 0, also nicht orthogonal.)');
+q('vek','Die Vektoren v = (3, −1)′ und w = (−6, 2)′ sind …',['linear abhängig','linear unabhängig','orthogonal','orthonormal'],0,'w = −2v, also ist ein Vektor ein Vielfaches des anderen → linear abhängig. (v′w = −20 ≠ 0, also nicht orthogonal.)');
 q('vek','Welche Menge von Vektoren bildet eine Basis des ℝ³?',['drei linear unabhängige Vektoren des ℝ³','zwei orthogonale Vektoren des ℝ³','vier beliebige Vektoren des ℝ³','drei beliebige Vektoren des ℝ³'],0,'Eine Basis des ℝⁿ besteht aus genau n linear unabhängigen Vektoren. Vier Vektoren im ℝ³ sind immer linear abhängig.');
 q('vek','ι sei der n×1-Vektor aus lauter Einsen, x ein n×1-Vektor. Dann ist ι′x …',['die Summe x₁ + … + xₙ','die Summe der Quadrate x₁² + … + xₙ²','eine n×n-Matrix','der Vektor x selbst'],0,'ι′x = 1·x₁ + … + 1·xₙ = Σxᵢ. Die Summe der Quadrate wäre x′x.');
 q('vek','Welche Wahl der Gewichte macht λ₁v + λ₂w zu einer Konvexkombination?',['λ₁ = 0,3 und λ₂ = 0,7','λ₁ = 2 und λ₂ = −1','λ₁ = 0,5 und λ₂ = 0,6','λ₁ = −0,5 und λ₂ = 1,5'],0,'Konvexkombination: alle Gewichte ≥ 0 und Summe der Gewichte = 1.');
 q('vek','Welche Vektorpaare sind orthonormal?',['(1; 0)′ und (0; 1)′','(0,6; 0,8)′ und (−0,8; 0,6)′','(1; 1)′ und (1; −1)′','(2; 0)′ und (0; 2)′'],[0,1],'Orthonormal = orthogonal UND beide Länge 1. (1; 1)′ und (1; −1)′ sowie (2; 0)′ und (0; 2)′ sind zwar orthogonal, aber nicht normiert.');
 q('vek','v und w seien n×1-Vektoren (n ≥ 2). Welche Aussagen sind richtig?',['Das innere Produkt v′w ist ein Skalar.','Das äußere Produkt vw′ ist eine n×n-Matrix.','Es gilt v′w = w′v.','Es gilt immer vw′ = wv′.'],[0,1,2],'v′w ist (1×n)(n×1) → Skalar und kommutativ. vw′ ist (n×1)(1×n) → n×n-Matrix; es gilt (vw′)′ = wv′, im Allgemeinen ist das nicht dasselbe wie vw′.');
 // Matrizenrechnung
-q('mat','A ist eine 3×4-Matrix, B eine 4×2-Matrix. Welche Dimension hat AB?',['3×2','4×4','2×3','AB ist nicht definiert'],0,'(n×m)(m×p) → (n×p): Die inneren Dimensionen (4 und 4) müssen übereinstimmen, die äußeren (3 und 2) bestimmen das Ergebnis.');
+q('mat','A ist eine 2×5-Matrix, B eine 5×3-Matrix. Welche Dimension hat AB?',['2×3','5×5','3×2','AB ist nicht definiert'],0,'(n×m)(m×p) → (n×p): Die inneren Dimensionen (5 und 5) müssen übereinstimmen, die äußeren (2 und 3) bestimmen das Ergebnis.');
 q('mat','A ist 2×3, B ist 3×3, C ist 3×2. Welche Produkte sind definiert?',['AB','BA','CA','CB'],[0,2],'AB: (2×3)(3×3) ✓. BA: (3×3)(2×3) ✗. CA: (3×2)(2×3) ✓. CB: (3×2)(3×3) ✗.');
 q('mat','Für konforme Matrizen gilt (AB)′ = …',['B′A′','A′B′','AB','BA'],0,'Beim Transponieren eines Produkts dreht sich die Reihenfolge um: (AB)′ = B′A′.');
 q('mat','Welche Rechenregeln gelten allgemein (für konforme Matrizen)?',['(AB)C = A(BC)','A(B + C) = AB + AC','AB = BA','(A + B)′ = A′ + B′'],[0,1,3],'Assoziativ- und Distributivgesetz gelten, ebenso (A + B)′ = A′ + B′. Die Multiplikation ist aber im Allgemeinen nicht kommutativ: AB ≠ BA.');
@@ -315,28 +412,28 @@ q('bes','Eine Matrix A ist symmetrisch, wenn …',['A′ = A','AA = A','A⁻¹ =
 MCQ.push(tIdemSC([[[1,1],[0,1]],[[2,-2],[1,-1]],[[0,1],[1,0]],[[2,0],[0,2]]],1));
 MCQ.push(tIdemSC([[[fr(1,2),fr(1,2)],[fr(1,2),fr(1,2)]],[[1,1],[1,1]],[[0,1],[0,0]],[[fr(1,2),fr(-1,2)],[fr(1,2),fr(1,2)]]],0));
 // Determinante
-q('det','A sei eine 3×3-Matrix mit det(A) = 5. Dann ist det(2A) = …',['40','10','30','5'],0,'det(kA) = kⁿ·det(A), hier 2³·5 = 40.');
-q('det','A sei eine 4×4-Matrix mit det(A) = 3. Dann ist det(−A) = …',['3','−3','−12','12'],0,'det(−A) = (−1)⁴·det(A) = 3.');
-q('det','A sei eine 2×2-Matrix mit det(A) = 6. Dann ist det(A⁻¹) = …',['1/6','−6','6','0'],0,'det(A⁻¹) = 1/det(A) = 1/6.');
-q('det','A und B seien 3×3-Matrizen mit det(A) = 4 und det(B) = −2. Dann ist det(A·B⁻¹) = …',['−2','−8','2','−1/2'],0,'det(AB⁻¹) = det(A)·det(B⁻¹) = 4·(1/(−2)) = −2.');
+q('det','A sei eine 3×3-Matrix mit det(A) = −3. Dann ist det(2A) = …',['−24','−6','−18','−3'],0,'det(kA) = kⁿ·det(A), hier 2³·(−3) = −24.');
+q('det','A sei eine 4×4-Matrix mit det(A) = −7. Dann ist det(−A) = …',['−7','7','28','−28'],0,'det(−A) = (−1)⁴·det(A) = −7. Bei gerader Ordnung ändert sich das Vorzeichen nicht.');
+q('det','A sei eine 2×2-Matrix mit det(A) = −4. Dann ist det(A⁻¹) = …',['−1/4','4','−4','1/4'],0,'det(A⁻¹) = 1/det(A) = −1/4.');
+q('det','A und B seien 3×3-Matrizen mit det(A) = 6 und det(B) = 3. Dann ist det(A·B⁻¹) = …',['2','18','9','1/2'],0,'det(AB⁻¹) = det(A)·det(B⁻¹) = 6·(1/3) = 2.');
 q('det','Welche Rechenregeln gelten für n×n-Matrizen A und B?',['det(AB) = det(A)·det(B)','det(A′) = det(A)','det(A⁻¹) = 1/det(A) (A regulär)','det(A + B) = det(A) + det(B)'],[0,1,2],'Für Summen gibt es keine einfache Regel: im Allgemeinen det(A + B) ≠ det(A) + det(B).');
 q('det','Vertauscht man in einer Matrix zwei Zeilen, dann …',['wechselt die Determinante das Vorzeichen','bleibt die Determinante unverändert','wird die Determinante null','verdoppelt sich die Determinante'],0,'Zeilen- oder Spaltentausch → Vorzeichenwechsel der Determinante.');
 q('det','Addiert man das Vielfache einer Zeile zu einer anderen Zeile, dann …',['bleibt die Determinante unverändert','wechselt die Determinante das Vorzeichen','wird die Determinante mit dem Vielfachen multipliziert','wird die Determinante null'],0,'Diese Zeilenoperation ändert die Determinante nicht – deshalb kann man vor dem Entwickeln Nullen erzeugen.');
 q('det','Was bedeutet det(A) = 0 für eine n×n-Matrix A?',['Die Spalten von A sind linear abhängig','A ist singulär','A besitzt eine Inverse','rg(A) = n'],[0,1],'det(A) = 0 ⇔ Spalten (und Zeilen) linear abhängig ⇔ A singulär ⇔ rg(A) &lt; n ⇔ es gibt keine Inverse.');
 q('det','Für welche Matrizen darf die Regel von Sarrus verwendet werden?',['nur für 3×3-Matrizen','für alle quadratischen Matrizen','für 3×3- und 4×4-Matrizen','für alle Matrizen mit det ≠ 0'],0,'Sarrus gilt nur für Ordnung 3. Ab Ordnung 4: Laplace-Entwicklung.');
-q('det',`Wie groß ist die Determinante der Dreiecksmatrix ${M([[2,5,7],[0,3,1],[0,0,4]])}?`,['24','9','0','14'],0,'Laplace-Entwicklung jeweils nach der 1. Spalte zeigt: Bei Dreiecksmatrizen ist die Determinante das Produkt der Diagonalelemente: 2·3·4 = 24.');
+q('det',`Wie groß ist die Determinante der Dreiecksmatrix ${M([[3,-1,4],[0,-2,6],[0,0,5]])}?`,['−30','6','0','30'],0,'Bei Dreiecksmatrizen ist die Determinante das Produkt der Diagonalelemente: 3·(−2)·5 = −30 (Laplace-Entwicklung jeweils nach der 1. Spalte).');
 // Inverse
 q('inv','Welche Rechenregeln gelten für reguläre n×n-Matrizen A und B?',['(AB)⁻¹ = B⁻¹A⁻¹','(A′)⁻¹ = (A⁻¹)′','(A⁻¹)⁻¹ = A','(A + B)⁻¹ = A⁻¹ + B⁻¹'],[0,1,2],'Beim Invertieren eines Produkts dreht sich die Reihenfolge um. Für Summen gibt es keine solche Regel.');
 q('inv','Eine Matrix A besitzt genau dann eine Inverse, wenn …',['A quadratisch ist und det(A) ≠ 0','A quadratisch ist','A symmetrisch ist','det(A) = 0'],0,'Nur quadratische Matrizen mit det(A) ≠ 0 (regulär, voller Rang) sind invertierbar. Die Inverse ist dann eindeutig.');
 q('inv',`Wie lautet die Inverse von A = ${M([['a','b'],['c','d']])} (mit ad − bc ≠ 0)?`,[`1/(ad − bc) · ${M([['d','−b'],['−c','a']])}`,`1/(ad − bc) · ${M([['a','−b'],['−c','d']])}`,`1/(ad − bc) · ${M([['d','−c'],['−b','a']])}`,`(ad − bc) · ${M([['d','−b'],['−c','a']])}`],0,'Hauptdiagonale tauschen, Nebendiagonale mit Minus versehen, durch die Determinante teilen.');
-q('inv',`Wie lautet die Inverse von ${M([[2,0],[0,5]])}?`,[M([['1/2',0],[0,'1/5']]),M([[-2,0],[0,-5]]),M([[5,0],[0,2]]),M([[0,'1/5'],['1/2',0]])],0,'Bei Diagonalmatrizen werden einfach die Diagonalelemente invertiert.');
+q('inv',`Wie lautet die Inverse von ${M([[4,0],[0,-3]])}?`,[M([['1/4',0],[0,'−1/3']]),M([[-4,0],[0,3]]),M([[-3,0],[0,4]]),M([[0,'−1/3'],['1/4',0]])],0,'Bei Diagonalmatrizen werden einfach die Diagonalelemente invertiert.');
 q('inv','A sei regulär. Was ist A⁻¹A?',['die Einheitsmatrix I','die Nullmatrix','A²','A′'],0,'Definition der Inversen: AA⁻¹ = A⁻¹A = I.');
 q('inv','Beim Gauß-Verfahren zur Bestimmung der Inversen formt man um …',['(A | I) → (I | A⁻¹)','(A | I) → (A⁻¹ | I)','(A | b) → (I | A⁻¹)','(I | A) → (A | I)'],0,'Man schreibt A und I nebeneinander und wendet Zeilenoperationen an, bis links die Einheitsmatrix steht; rechts steht dann A⁻¹.');
 // Rang
 q('rang','Eine 3×5-Matrix hat höchstens den Rang …',['3','5','15','2'],0,'rg(A) ≤ min(Zeilenzahl, Spaltenzahl) = min(3, 5) = 3.');
 q('rang','Welche Aussagen über den Rang sind richtig?',['rg(A) = rg(A′)','rg(A′A) = rg(A)','Eine n×n-Matrix ist genau dann regulär, wenn rg(A) = n','Der Rang kann größer sein als die Zeilenzahl'],[0,1,2],'Der Rang ist die maximale Anzahl linear unabhängiger Spalten = maximale Anzahl linear unabhängiger Zeilen, also höchstens min(m, n).');
 q('rang','A sei eine 4×4-Matrix mit det(A) = 0. Dann gilt …',['rg(A) ≤ 3','rg(A) = 4','rg(A) = 0','A ist regulär'],0,'det(A) = 0 ⇔ A singulär ⇔ rg(A) &lt; n. Über den genauen Rang sagt die Determinante nichts.');
-q('rang',`Welchen Rang hat ${M([[1,2,3],[2,4,6]])}?`,['1','2','3','0'],0,'Die 2. Zeile ist das Doppelte der 1. Zeile → nur eine linear unabhängige Zeile → Rang 1.');
+q('rang',`Welchen Rang hat ${M([[2,-1,4],[-6,3,-12]])}?`,['1','2','3','0'],0,'Die 2. Zeile ist das (−3)-Fache der 1. Zeile → nur eine linear unabhängige Zeile → Rang 1.');
 q('rang','Der Rang einer Matrix ist …',['die maximale Anzahl linear unabhängiger Spalten (bzw. Zeilen)','die Anzahl der Zeilen','die Anzahl der Elemente ungleich null','der Wert der Determinante'],0,'Zeilenrang = Spaltenrang = Rang.');
 // LGS
 q('lgs','Für ein LGS Ax = b gilt rg(A) &lt; rg(A | b). Dann hat das System …',['keine Lösung','genau eine Lösung','unendlich viele Lösungen','nur die triviale Lösung'],0,'Die erweiterte Matrix hat einen höheren Rang → eine Zeile der Form 0 = c mit c ≠ 0 → Widerspruch.');
@@ -349,7 +446,7 @@ q('lgs','A sei regulär. Die Lösung von Ax = b ist …',['x = A⁻¹b','x = bA�
 q('lgs','Welche Aussagen über homogene LGS Ax = 0 sind richtig?',['x = 0 ist immer eine Lösung','Ist A quadratisch und regulär, gibt es nur die triviale Lösung','Ein homogenes LGS kann unlösbar sein','Ein homogenes LGS hat nie unendlich viele Lösungen'],[0,1],'Homogene Systeme sind immer lösbar (triviale Lösung). Bei rg(A) &lt; m gibt es zusätzlich unendlich viele nichttriviale Lösungen.');
 // Quadratische Formen
 q('qf','Q(x, y) = ax² + 2bxy + cy² ist positiv definit, wenn …',['a &gt; 0 und ac − b² &gt; 0','a &lt; 0 und ac − b² &gt; 0','ac − b² &lt; 0','a &gt; 0 und c &gt; 0'],0,'Positiv definit: a &gt; 0 und ac − b² &gt; 0. Nur a &gt; 0 und c &gt; 0 reicht nicht (Beispiel: x² + 6xy + y² ist indefinit).');
-q('qf','Welche symmetrische Matrix gehört zu Q = 3x₁² + 4x₁x₂ + 5x₂²?',[M([[3,2],[2,5]]),M([[3,4],[4,5]]),M([[3,4],[0,5]]),M([[3,2],[2,-5]])],0,'Die quadratischen Koeffizienten kommen auf die Diagonale, der gemischte Koeffizient wird halbiert und symmetrisch verteilt.');
+q('qf','Welche symmetrische Matrix gehört zu Q = 2x₁² − 6x₁x₂ + 7x₂²?',[M([[2,-3],[-3,7]]),M([[2,-6],[-6,7]]),M([[2,-6],[0,7]]),M([[2,3],[3,7]])],0,'Die quadratischen Koeffizienten kommen auf die Diagonale, der gemischte Koeffizient wird halbiert (mit Vorzeichen) und symmetrisch verteilt.');
 q('qf','Für Q = ax² + 2bxy + cy² gilt ac − b² &lt; 0. Dann ist Q …',['indefinit','positiv definit','negativ definit','positiv semidefinit'],0,'Negative Determinante der Koeffizientenmatrix → Q nimmt positive und negative Werte an.');
 q('qf','Die führenden Hauptminoren einer symmetrischen 3×3-Matrix A haben die Vorzeichen D₁ &lt; 0, D₂ &gt; 0, D₃ &lt; 0. Dann ist x′Ax …',['negativ definit','positiv definit','indefinit','positiv semidefinit'],0,'Alle Dₖ &gt; 0 → positiv definit. Abwechselnd −, +, − … (beginnend mit minus) → negativ definit.');
 q('qf','Q(x₁, x₂) = x₁² − x₂² ist …',['indefinit','positiv definit','negativ definit','positiv semidefinit'],0,'Q(1, 0) = 1 &gt; 0 und Q(0, 1) = −1 &lt; 0. Formal: a = 1, b = 0, c = −1 → ac − b² = −1 &lt; 0.');
@@ -357,93 +454,211 @@ q('qf','Q(x₁, x₂) = x₁² − 2x₁x₂ + x₂² ist …',['positiv semidef
 q('qf','Eine quadratische Form in zwei Variablen mit einer linearen Nebenbedingung: Die Determinante der geränderten Matrix ist negativ. Dann ist Q unter der Nebenbedingung …',['positiv definit','negativ definit','indefinit','ohne Aussage'],0,'Geränderte Determinante &lt; 0 → positiv definit unter der NB; &gt; 0 → negativ definit unter der NB.');
 q('qf','A sei quadratisch, aber nicht symmetrisch. Welche symmetrische Matrix B erfüllt x′Ax = x′Bx für alle x?',['B = 0,5·(A + A′)','B = A′A','B = A + A′','B = 0,5·(A − A′)'],0,'Jede quadratische Form lässt sich mit der symmetrischen Matrix B = ½(A + A′) schreiben.');
 q('qf',`Wie lautet die geränderte Matrix zu Q = ax₁² + 2bx₁x₂ + cx₂² unter der Nebenbedingung αx₁ + βx₂ = 0?`,[M([[0,'α','β'],['α','a','b'],['β','b','c']]),M([['a','b','α'],['b','c','β'],['α','β',1]]),M([[1,'α','β'],['α','a','b'],['β','b','c']]),M([[0,'a','b'],['α','b','c'],['β',0,0]])],0,'Links oben steht eine Null, daneben bzw. darunter die Koeffizienten der Nebenbedingung, rechts unten die Koeffizientenmatrix von Q.');
+// Kapitel 2: Ableitungsregeln
+q('abl','Die Ableitung f′(a) gibt geometrisch an …',['die Steigung der Tangente an den Graphen von f im Punkt (a, f(a))','die Steigung der Sekante durch (0, f(0)) und (a, f(a))','den Funktionswert an der Stelle a','die Fläche unter dem Graphen bis zur Stelle a'],0,'Der Differentialquotient ist der Grenzwert der Sekantensteigungen (f(a + h) − f(a))/h für h → 0, also die Tangentensteigung.');
+q('abl','Wie lautet die Produktregel für h(x) = f(x)·g(x)?',['h′ = f′·g + f·g′','h′ = f′·g′','h′ = f′·g − f·g′','h′ = (f′·g + f·g′)/g²'],0,'Produktregel: (f·g)′ = f′g + fg′. Die Ableitung eines Produkts ist NICHT das Produkt der Ableitungen.');
+q('abl','Wie lautet die Quotientenregel für h(x) = f(x)/g(x)?',['h′ = (f′·g − f·g′)/g²','h′ = (f·g′ − f′·g)/g²','h′ = f′/g′','h′ = (f′·g + f·g′)/g²'],0,'Quotientenregel: (f/g)′ = (f′g − fg′)/g². Auf die Reihenfolge im Zähler achten!');
+q('abl','Wie lautet die Kettenregel für h(x) = f(g(x))?',['h′(x) = f′(g(x))·g′(x)','h′(x) = f′(x)·g′(x)','h′(x) = f′(g′(x))','h′(x) = f′(g(x)) + g′(x)'],0,'Äußere Ableitung (an der Stelle g(x)) mal innere Ableitung.');
+q('abl','Die Ableitung von f(x) = ln(x² + 4) ist …',['2x/(x² + 4)','1/(x² + 4)','2x·ln(x² + 4)','1/(2x)'],0,'Kettenregel: äußere Ableitung 1/(x² + 4), innere Ableitung 2x.');
+q('abl','Die Ableitung von f(x) = x·e<sup>3x</sup> ist …',['(1 + 3x)·e<sup>3x</sup>','3e<sup>3x</sup>','(1 + x)·e<sup>3x</sup>','3x·e<sup>3x</sup>'],0,'Produktregel mit Kettenregel: 1·e<sup>3x</sup> + x·3e<sup>3x</sup> = (1 + 3x)e<sup>3x</sup>.');
+q('abl','Welche Ableitungen sind richtig?',['(e<sup>2x</sup>)′ = 2e<sup>2x</sup>','(ln x)′ = 1/x','(√x)′ = 1/(2√x)','(1/x)′ = 1/x²'],[0,1,2],'(1/x)′ = (x<sup>−1</sup>)′ = −x<sup>−2</sup> = −1/x² – das Minuszeichen fehlt in der vierten Antwort.');
+q('abl','Die Ableitung von f(x) = 5<sup>x</sup> ist …',['5<sup>x</sup>·ln 5','x·5<sup>x−1</sup>','5<sup>x</sup>','5<sup>x</sup>/ln 5'],0,'(a<sup>x</sup>)′ = a<sup>x</sup>·ln a. Die Potenzregel x·5<sup>x−1</sup> gilt nur, wenn x in der Basis steht.');
+q('abl','Durch x² + y² = 25 ist y implizit als Funktion von x gegeben. Dann ist y′ = …',['−x/y','x/y','−y/x','−2x'],0,'Implizit ableiten: 2x + 2y·y′ = 0 → y′ = −x/y.');
+q('abl','f sei streng monoton und differenzierbar mit f(2) = 7 und f′(2) = 4. Wie groß ist die Ableitung der Umkehrfunktion an der Stelle y = 7?',['1/4','4','1/7','−4'],0,'(f⁻¹)′(y₀) = 1/f′(x₀) mit y₀ = f(x₀), hier 1/f′(2) = 1/4.');
+// Monotonie und Krümmung
+q('krm','Für alle x in einem Intervall I gilt f′(x) &gt; 0. Dann ist f auf I …',['streng monoton steigend','streng monoton fallend','konvex','konstant'],0,'Positive erste Ableitung → die Funktion steigt. Über die Krümmung entscheidet erst die zweite Ableitung.');
+q('krm','Für alle x in einem Intervall I gilt f″(x) ≤ 0. Dann ist f auf I …',['konkav','konvex','monoton fallend','monoton steigend'],0,'f″ ≥ 0 ⇔ konvex, f″ ≤ 0 ⇔ konkav. Monotonie hängt dagegen von f′ ab.');
+q('krm','Welche Eigenschaften hat f(x) = e<sup>−x</sup> auf ganz ℝ?',['streng monoton fallend','streng konvex','streng konkav','streng monoton steigend'],[0,1],'f′(x) = −e<sup>−x</sup> &lt; 0 → fallend. f″(x) = e<sup>−x</sup> &gt; 0 → konvex.');
+q('krm','Die Funktion f(x) = ln(x) ist für x &gt; 0 …',['streng monoton steigend und streng konkav','streng monoton steigend und streng konvex','streng monoton fallend und streng konkav','streng monoton fallend und streng konvex'],0,'f′(x) = 1/x &gt; 0 und f″(x) = −1/x² &lt; 0.');
+q('krm','Bei einer konvexen Funktion liegt die Verbindungsstrecke (Sekante) zwischen zwei Punkten des Graphen …',['nie unterhalb des Graphen','nie oberhalb des Graphen','immer genau auf dem Graphen','links vom Graphen'],0,'Konvex: f(λx₁ + (1 − λ)x₂) ≤ λf(x₁) + (1 − λ)f(x₂) – der Graph „hängt durch“, die Sekante liegt darüber.');
+// Differential, Approximation, Taylor
+q('app','Das Differential einer differenzierbaren Funktion y = f(x) ist …',['dy = f′(x)·dx','dy = f(x)·dx','dy = f(x + dx) − f(x)','dy = f′(x)/dx'],0,'dy = f′(x)dx ist die lineare Näherung für die tatsächliche Änderung Δy = f(x + dx) − f(x).');
+q('app','Die lineare Approximation von f um die Stelle a lautet …',['f(x) ≈ f(a) + f′(a)(x − a)','f(x) ≈ f(a) + f′(x)(x − a)','f(x) ≈ f′(a)(x − a)','f(x) ≈ f(a) + f′(a)·x'],0,'Das ist die Tangentengleichung im Punkt (a, f(a)).');
+q('app','Das Taylor-Polynom 2. Ordnung von f(x) = e<sup>x</sup> um a = 0 lautet …',['1 + x + x²/2','1 + x + x²','x + x²/2','1 + x + 2x²'],0,'Alle Ableitungen von e<sup>x</sup> sind an der Stelle 0 gleich 1: f(0) + f′(0)x + f″(0)x²/2! = 1 + x + x²/2.');
+q('app','Welchen Koeffizienten hat (x − a)³ im Taylor-Polynom von f um die Stelle a?',['f‴(a)/6','f‴(a)/3','f‴(a)','f‴(a)/2'],0,'Der Koeffizient von (x − a)<sup>k</sup> ist f<sup>(k)</sup>(a)/k!, für k = 3 also f‴(a)/3! = f‴(a)/6.');
+q('app','Für kleine |x| gilt näherungsweise ln(1 + x) ≈ …',['x','1 + x','1','x²'],0,'Lineare Approximation um a = 0: f(0) = ln 1 = 0, f′(0) = 1/(1 + 0) = 1 → ln(1 + x) ≈ x.');
+// Änderungsraten und Elastizität
+q('ela','Die (Punkt-)Elastizität von f bezüglich x ist definiert als …',['ε = f′(x)·x/f(x)','ε = f′(x)·f(x)/x','ε = f′(x)/f(x)','ε = f(x)/(x·f′(x))'],0,'ε = (df/f)/(dx/x) = f′(x)·x/f(x): Verhältnis der relativen Änderungen.');
+q('ela','Welche Elastizität hat die Nachfragefunktion x(p) = 80·p<sup>−1,5</sup>?',['−1,5 (für jeden Preis)','−120','80','sie hängt vom Preis p ab'],0,'Potenzfunktionen A·p<sup>b</sup> haben die konstante Elastizität b: ε = (−1,5·80p<sup>−2,5</sup>)·p/(80p<sup>−1,5</sup>) = −1,5.');
+q('ela','Die Preiselastizität der Nachfrage beträgt ε = −0,4. Steigt der Preis um 1 %, dann …',['sinkt die Nachfrage um etwa 0,4 % (unelastisch)','sinkt die Nachfrage um etwa 4 % (elastisch)','steigt die Nachfrage um etwa 0,4 %','sinkt die Nachfrage um 0,4 Einheiten'],0,'Die Elastizität gibt die prozentuale Änderung bei 1 % Änderung der unabhängigen Variablen an. |ε| &lt; 1 heißt unelastisch.');
+q('ela','Welche Elastizität hat f(x) = e<sup>2x</sup> an der Stelle x?',['2x','2','e<sup>2x</sup>','x'],0,'ε = f′(x)·x/f(x) = 2e<sup>2x</sup>·x/e<sup>2x</sup> = 2x.');
+q('ela','Die relative (proportionale) Änderungsrate von f an der Stelle x ist …',['f′(x)/f(x)','f′(x)','f(x)/x','f′(x)·x'],0,'Momentane Änderungsrate: f′(x). Relative Änderungsrate: f′(x)/f(x).');
+// Grenzwerte, Stetigkeit, Newton, L’Hospital
+q('gw','Wann darf die Regel von L’Hospital angewendet werden?',['bei unbestimmten Ausdrücken der Form „0/0“ oder „∞/∞“','bei jedem Quotienten zweier Funktionen','nur wenn der Nenner gegen 0 geht','nur für Polynome'],0,'Dann gilt lim f/g = lim f′/g′ (falls dieser Grenzwert existiert). Bei anderen Formen liefert die Regel falsche Ergebnisse.');
+q('gw','Der Grenzwert von ln(x)/x für x → ∞ ist …',['0','1','∞','nicht definiert'],0,'Form „∞/∞“ → L’Hospital: (1/x)/1 → 0. Der Logarithmus wächst langsamer als jede Potenz.');
+q('gw','Der Grenzwert von (3x² + 5)/(2x² − x) für x → ∞ ist …',['3/2','0','∞','5'],0,'Durch die höchste Potenz x² kürzen: (3 + 5/x²)/(2 − 1/x) → 3/2.');
+q('gw','f(x) = (x² − 9)/(x − 3) ist an der Stelle x = 3 nicht definiert. Der Grenzwert für x → 3 ist …',['6','0','3','nicht vorhanden'],0,'Kürzen: (x − 3)(x + 3)/(x − 3) = x + 3 → 6. (Oder L’Hospital: 2x/1 → 6.)');
+q('gw','Welche Aussagen sind richtig?',['Jede differenzierbare Funktion ist stetig.','f(x) = |x| ist an der Stelle 0 stetig, aber nicht differenzierbar.','Jede stetige Funktion ist differenzierbar.','Eine Funktion mit Sprungstelle ist dort differenzierbar.'],[0,1],'Differenzierbarkeit ist die stärkere Eigenschaft: differenzierbar ⇒ stetig, aber nicht umgekehrt (Knick bei |x|).');
+q('gw','f sei auf [a, b] stetig mit f(a) &lt; 0 und f(b) &gt; 0. Dann …',['hat f mindestens eine Nullstelle in (a, b)','hat f genau eine Nullstelle in (a, b)','hat f keine Nullstelle in (a, b)','ist f monoton steigend'],0,'Zwischenwertsatz: Eine stetige Funktion nimmt jeden Wert zwischen f(a) und f(b) an – also auch 0. Es können aber mehrere Nullstellen sein.');
+q('gw','Wie lautet die Iterationsvorschrift des Newton-Verfahrens zur Nullstellensuche?',['x<sub>n+1</sub> = x<sub>n</sub> − f(x<sub>n</sub>)/f′(x<sub>n</sub>)','x<sub>n+1</sub> = x<sub>n</sub> − f′(x<sub>n</sub>)/f(x<sub>n</sub>)','x<sub>n+1</sub> = x<sub>n</sub> + f(x<sub>n</sub>)/f′(x<sub>n</sub>)','x<sub>n+1</sub> = f(x<sub>n</sub>)/f′(x<sub>n</sub>)'],0,'Man folgt der Tangente im Punkt (x<sub>n</sub>, f(x<sub>n</sub>)) bis zu ihrer Nullstelle.');
+// Kapitel 3: Optimierung
+q('ext','f sei differenzierbar und habe an der inneren Stelle c ein lokales Extremum. Dann gilt notwendig …',['f′(c) = 0','f″(c) = 0','f(c) = 0','f′(c) &gt; 0'],0,'Notwendige Bedingung: waagrechte Tangente, c ist ein stationärer Punkt. Hinreichend ist das allein aber nicht.');
+q('ext','Es gilt f′(c) = 0 und f″(c) &lt; 0. Dann hat f an der Stelle c …',['ein lokales Maximum','ein lokales Minimum','einen Wendepunkt','keinen Extremwert'],0,'f″(c) &lt; 0: Die Funktion ist dort konkav gekrümmt → lokales Maximum. Bei f″(c) &gt; 0 → lokales Minimum.');
+q('ext','Es gilt f′(c) = 0 und f″(c) = 0. Was folgt daraus?',['Mit der zweiten Ableitung ist keine Entscheidung möglich','f hat bei c einen Wendepunkt','f hat bei c ein Minimum','f hat bei c kein Extremum'],0,'Beispiele: x³ (Sattelpunkt), x⁴ (Minimum), −x⁴ (Maximum) – jeweils bei c = 0. Man prüft dann den Vorzeichenwechsel von f′ oder höhere Ableitungen.');
+q('ext','f(x) = x³ hat an der Stelle x = 0 …',['einen stationären Punkt, aber kein Extremum (Sattelpunkt)','ein lokales Minimum','ein lokales Maximum','keinen stationären Punkt'],0,'f′(0) = 0, aber f′(x) = 3x² wechselt das Vorzeichen nicht: f steigt links und rechts von 0.');
+q('ext','f′ wechselt an der Stelle c das Vorzeichen von + nach −. Dann hat f bei c …',['ein lokales Maximum','ein lokales Minimum','einen Sattelpunkt','eine Sprungstelle'],0,'Links steigend, rechts fallend → Maximum (Test mit der ersten Ableitung).');
+q('ext','Welche Aussagen sind richtig?',['An einem inneren Extrempunkt hat eine differenzierbare Funktion eine waagrechte Tangente.','Ein lokales Maximum kann kleiner sein als ein lokales Minimum derselben Funktion.','Aus f′(c) = 0 folgt immer ein Extremum bei c.','Jede Funktion hat höchstens ein lokales Maximum.'],[0,1],'Beispiel für die zweite Aussage: f(x) = x + 1/x hat bei x = −1 ein lokales Maximum (Wert −2) und bei x = 1 ein lokales Minimum (Wert 2).');
+q('ext','f sei auf einem Intervall konkav und es gelte f′(c) = 0 für einen inneren Punkt c. Dann ist c …',['eine globale Maximumstelle von f auf dem Intervall','eine globale Minimumstelle','ein Wendepunkt','nur ein lokales, aber kein globales Maximum'],0,'Bei konkaven Funktionen ist jeder stationäre Punkt ein globales Maximum (bei konvexen: globales Minimum).');
+q('glo','Der Extremwertsatz garantiert die Existenz von Maximum und Minimum, wenn f …',['stetig auf einem abgeschlossenen und beschränkten Intervall [a, b] ist','differenzierbar auf einem offenen Intervall (a, b) ist','stetig auf ganz ℝ ist','monoton ist'],0,'Stetigkeit + abgeschlossenes, beschränktes Intervall. Die Bedingungen sind hinreichend, nicht notwendig.');
+q('glo','Wo können die globalen Extremstellen einer stetigen Funktion auf [a, b] liegen?',['an stationären Punkten im Inneren (f′ = 0)','an den Randpunkten a und b','an Stellen, an denen f nicht differenzierbar ist','nur an Nullstellen von f'],[0,1,2],'Diese drei Arten von Kandidaten prüft man und vergleicht die Funktionswerte.');
+q('glo','Wo nimmt f(x) = x² − 2x auf dem Intervall [−1; 4] ihr globales Maximum an?',['bei x = 4','bei x = 1','bei x = −1','bei x = 0'],0,'Stationärer Punkt x = 1 mit f(1) = −1 (Minimum). Ränder: f(−1) = 3, f(4) = 8 → Maximum am Rand bei x = 4.');
+q('glo','f(x) = 1/x auf dem halboffenen Intervall (0; 1] besitzt …',['ein Minimum, aber kein Maximum','ein Maximum, aber kein Minimum','Maximum und Minimum','weder Maximum noch Minimum'],0,'f fällt, das Minimum liegt bei x = 1 (Wert 1). Für x → 0 wächst f unbeschränkt – das Intervall ist nicht abgeschlossen, der Extremwertsatz greift nicht.');
+q('wp','An einem Wendepunkt …',['ändert die Funktion ihr Krümmungsverhalten (f″ wechselt das Vorzeichen)','hat die Funktion immer eine waagrechte Tangente','hat die Funktion ein lokales Extremum','ist die Funktion nicht differenzierbar'],0,'Links z. B. konkav, rechts konvex (oder umgekehrt). Die Tangente muss dort nicht waagrecht sein.');
+q('wp','f(x) = x⁴ erfüllt f″(0) = 0. Hat f bei x = 0 einen Wendepunkt?',['Nein – f″(x) = 12x² wechselt das Vorzeichen nicht','Ja – denn f″(0) = 0','Ja – denn f′(0) = 0','Das lässt sich nicht entscheiden'],0,'f″(c) = 0 ist nur notwendig. Hinreichend ist der Vorzeichenwechsel von f″ (bzw. f‴(c) ≠ 0).');
+q('wp','Wo liegt die Wendestelle von f(x) = x³ − 9x² + 5?',['x = 3','x = 6','x = 0','x = 9'],0,'f″(x) = 6x − 18 = 0 → x = 3; f″ wechselt dort von − nach +.');
+q('oek','Im Gewinnmaximum (innere Lösung) gilt …',['Grenzerlös = Grenzkosten','Erlös = Kosten','Grenzerlös = 0','Preis = Stückkosten'],0,'G′(x) = E′(x) − K′(x) = 0 ⇔ E′(x) = K′(x). Erlös = Kosten wäre die Gewinnschwelle (G = 0).');
+q('oek','Im Minimum der Stückkosten k(x) = K(x)/x gilt …',['Grenzkosten = Stückkosten','Grenzkosten = 0','Stückkosten = 0','Grenzkosten = Fixkosten'],0,'k′(x) = (K′(x)·x − K(x))/x² = 0 ⇔ K′(x) = K(x)/x.');
+q('oek','Welche Bedingungen sichern, dass x* eine (lokale) gewinnmaximale Menge ist?',['G′(x*) = 0','G″(x*) &lt; 0','G(x*) = 0','G″(x*) &gt; 0'],[0,1],'Notwendige Bedingung G′ = 0, hinreichende Bedingung G″ &lt; 0.');
 /* ===== Rechenaufgaben ===== */
-const H=fr(1,2),D3=fr(1,3);
+const H=fr(1,2),D3=fr(1,3),NH=fr(-1,2);
+const PN={v:'p',fn:'x',title:'Preiselastizität der Nachfrage',prompt:'Die Nachfrage nach einem Gut in Abhängigkeit vom Preis p ist'};
+const XP={lo:0.01,hi:20,dom:'x &gt; 0'};
 const CALC=[
- tLin([2,-1,3],[1,4,-2],3,-2),
- tVec([1,2,2],[3,0,-4]),tVec([2,-3,1],[4,1,-2]),
- tAngle([-3,2],[4,-2]),tAngle([4,4],[-4,-4]),tAngle([-2,4],[3,4]),tAngle([1,2,2],[2,0,1]),
- tOrth([4,-4,-2],[2,3],2),tOrth([2,1,-2],[1,2],1),
- tIndep([[1,2,1],[0,1,3],[2,5,5]]),tIndep([[1,0,2],[2,1,0],[0,1,1]]),
- tMul([[1,2,0],[-1,3,2]],[[2,1],[0,-1],[4,3]]),tMul([[2,-1],[0,3],[1,4]],[[1,0,2],[3,-2,1]]),
- tMul([[2],[-1],[3],[0]],[[1,4,-2,2]],'Matrixmultiplikation (Spalte mal Zeile)'),
- tMul([[1,0,2,-1],[3,1,0,2],[0,-2,1,1]],[[2,1,0],[0,1,-1],[1,0,3],[-2,2,1]]),
- tComm([[1,2],[3,4]],[[0,1],[1,0]]),
- tExpand([[4,4],[3,0]],[[3,4],[2,3]]),tExpand([[1,2],[0,1]],[[2,0],[1,3]]),
- tPow([[1,1],[0,2]]),
- tSolveX([[2,1],[5,3]],[[1,2],[0,1]],true),tSolveX([[1,2],[3,5]],[[2,0],[1,1]],false),
- tAtA([[1,2],[0,-1],[3,1]]),
- tIdemChk([[H,H],[H,H]]),tIdemChk([[2,-1],[1,0]]),
- tIdemChk([[fr(2,3),fr(-1,3),fr(-1,3)],[fr(-1,3),fr(2,3),fr(-1,3)],[fr(-1,3),fr(-1,3),fr(2,3)]]),
- tIdemX(2,1),tIdemX(-1,-1),tIdemX(4,3),
- tDet([[3,-2],[4,5]]),tDet([[2,-1,3],[0,4,1],[5,2,-2]]),tDet([[1,2,3],[4,5,6],[7,8,9]]),tDet([[3,0,2],[-1,4,1],[2,5,0]]),
- tDet([[2,0,0,1],[0,3,0,0],[1,0,1,2],[0,0,4,1]]),tDet([[1,0,2,0],[0,0,3,1],[4,0,0,2],[1,5,1,1]]),
- tDet([[2,1,0,0,0],[0,3,0,0,4],[0,0,1,0,0],[1,0,0,2,0],[0,0,5,0,1]]),
- tDetProps([[8,3,2],[0,1,4],[3,3,2]],[[0,2,1],[1,7,0],[0,1,0]]),tDetProps([[1,2],[3,5]],[[2,0],[1,4]]),
- tSingX(2,3,6),tSingX(4,-3,2),
- tInv([[1,2],[3,4]]),tInv([[4,7],[2,6]]),tInv([[5,-3],[-2,2]]),
- tInv([[1,2,0],[0,1,1],[1,0,2]]),tInv([[2,0,1],[1,1,0],[0,1,1]]),tInv([[2,0,0],[0,4,0],[0,0,-5]],'Inverse einer Diagonalmatrix'),
- tRank([[1,2],[2,4]]),tRank([[1,2,3],[4,5,6],[7,8,9]]),tRank([[0,0,5],[5,-8,5],[8,-5,0]]),tRank([[1,3,2],[2,6,4]]),
- tRank([[1,2,0,1],[2,4,1,3],[3,6,1,4]]),tRank([[1,0,2],[0,1,1],[1,1,3],[2,1,5]]),tRank([[1,0,0,2],[0,1,0,3],[0,0,1,1],[1,1,1,6]]),
- tLGS([[2,3],[1,-1]],[8,-1],{cramer:true,title:'LGS mit der Cramerschen Regel (2×2)'}),
- tLGS([[1,3,4],[2,9,14],[5,12,18]],[8,25,39],{title:'LGS (Beispiel aus der Vorlesung)'}),
- tLGS([[1,1,-1],[1,2,3],[1,-4,2]],[11,17,4],{inv:true,vars:['x','y','z'],title:'LGS mit Matrixinversion'}),
- tLGS([[2,1,-1],[1,-1,2],[3,2,1]],[1,5,10],{cramer:true,title:'LGS mit der Cramerschen Regel (3×3)'}),
- tLGS([[1,2,1],[2,1,3],[1,1,2]],[80,130,90],{title:'Textaufgabe: Maschinenbelegung',prompt:'Ein Betrieb fertigt die Produkte P₁, P₂ und P₃ auf drei Maschinen. Eine Einheit von P₁, P₂, P₃ benötigt auf Maschine 1 genau 1, 2 und 1 Stunden, auf Maschine 2 genau 2, 1 und 3 Stunden und auf Maschine 3 genau 1, 1 und 2 Stunden. Die Maschinen sollen mit 80, 130 und 90 Stunden voll ausgelastet werden. Mit den Stückzahlen x₁, x₂, x₃ lautet das LGS:'}),
- tLGS([[1,200],[1,350]],[70,107.5],{vars:['g','p'],title:'Textaufgabe: Stromtarif',prompt:'Ein Stromtarif besteht aus einer Grundgebühr g (in €) und einem Arbeitspreis p (in € je kWh). Haushalt 1 zahlt für 200 kWh 70 €, Haushalt 2 für 350 kWh 107,50 €. Das LGS lautet:',after:'Dezimalzahlen mit Punkt oder Komma eingeben.'}),
- tSolv([[1,2],[2,4]],[3,7]),tSolv([[1,1,1],[1,2,3],[2,3,4]],[6,14,20]),tSolv([[1,1,1],[0,1,2],[1,0,1]],[6,8,4]),
- tHom([[1,2,3],[2,4,6],[1,0,1]]),tHom([[2,1],[1,3]]),
- tQF(-5,-2,-14),tQF(2,4,5),tQF(1,6,2),tQF(1,-2,1),tQF(-4,4,-1),tQF(0,-6,7),
- tQF3([[2,-1,0],[-1,2,-1],[0,-1,2]]),tQF3([[-2,1,0],[1,-3,1],[0,1,-2]]),tQF3([[1,2,0],[2,1,1],[0,1,3]]),
- tQFc(0,-6,7,1,-3),tQFc(2,0,-1,1,-1),tQFc(3,2,-2,2,1),tQFc(1,-2,3,1,2)
+ // Kapitel 1
+ tLin([3,-2,5],[-1,4,2],2,-3),tLin([4,0,-3,1],[2,-5,1,3],-2,4),
+ tVec([2,-6,3],[1,5,-2]),tVec([4,-1,3],[-2,2,5]),
+ tAngle([5,1],[-2,3]),tAngle([6,-2],[-3,1]),tAngle([1,5],[4,2]),tAngle([2,-1,2],[1,4,-1]),
+ tOrth([3,-1,2],[2,4],3),tOrth([1,2,-1],[3,1],2),
+ tIndep([[2,1,0],[1,3,1],[4,7,2]]),tIndep([[1,2,0],[0,1,3],[2,0,1]]),
+ tMul([[2,-1,3],[0,4,-2]],[[1,3],[-2,0],[5,1]]),tMul([[3,1],[-2,4],[0,5]],[[2,-1,0],[1,3,-4]]),
+ tMul([[3],[0],[-2],[1]],[[2,-1,4,5]],'Matrixmultiplikation (Spalte mal Zeile)'),
+ tMul([[2,0,-1,3],[1,4,0,-2],[0,1,5,1]],[[1,-2,0],[3,0,1],[0,2,-1],[-1,1,4]]),
+ tComm([[2,1],[-1,3]],[[1,4],[0,2]]),
+ tExpand([[2,1],[-1,3]],[[0,2],[4,1]]),tExpand([[1,-2],[3,0]],[[2,1],[1,-1]]),
+ tPow([[2,-1],[1,0]]),tPow([[1,2],[0,-1]]),
+ tSolveX([[3,2],[4,3]],[[2,-1],[1,5]],true),tSolveX([[2,5],[1,3]],[[4,0],[-2,1]],false),
+ tAtA([[2,-1],[1,3],[0,4]]),tAtA([[1,0,-2],[3,1,1]]),
+ tIdemChk([[3,-6],[1,-2]]),tIdemChk([[1,2],[2,1]]),tIdemChk([[H,NH],[NH,H]]),
+ tIdemChk([[D3,D3,D3],[D3,D3,D3],[D3,D3,D3]]),
+ tIdemX(3,-2),tIdemX(-2,3),tIdemX(5,4),
+ tDet([[4,-3],[2,6]]),tDet([[1,3,-2],[4,0,5],[-1,2,3]]),tDet([[2,4,6],[1,3,5],[3,7,11]]),tDet([[0,2,-3],[5,1,4],[1,-2,2]]),
+ tDet([[3,0,1,0],[0,2,0,4],[1,0,0,2],[0,5,1,0]]),tDet([[0,2,0,1],[3,1,0,0],[0,4,2,0],[1,0,0,5]]),
+ tDet([[1,0,0,2,0],[0,2,0,0,0],[3,0,1,0,0],[0,0,0,4,1],[0,1,0,0,3]]),
+ tDetProps([[2,0,1],[1,3,0],[0,2,4]],[[1,2,0],[0,1,3],[2,0,1]]),tDetProps([[3,1],[2,4]],[[1,-2],[3,0]]),
+ tSingX(3,4,2),tSingX(-2,5,4),
+ tInv([[2,5],[1,3]]),tInv([[3,-4],[2,-2]]),tInv([[6,2],[5,3]]),
+ tInv([[1,2,1],[0,1,2],[1,1,0]]),tInv([[2,0,1],[1,1,0],[3,1,2]]),tInv([[4,0,0],[0,-2,0],[0,0,5]],'Inverse einer Diagonalmatrix'),
+ tRank([[3,-6],[-1,2]]),tRank([[1,2,1],[2,5,3],[3,7,4]]),tRank([[2,0,1],[0,3,-1],[4,3,0]]),tRank([[2,-4,6],[-1,2,-3]]),
+ tRank([[1,0,2,1],[2,1,5,1],[3,1,7,2]]),tRank([[1,2,0],[0,1,1],[1,3,1],[2,5,1]]),tRank([[1,0,0,1],[0,1,0,2],[0,0,1,3],[2,1,1,7]]),
+ tLGS([[3,2],[1,-4]],[12,-10],{cramer:true,title:'LGS mit der Cramerschen Regel (2×2)'}),
+ tLGS([[2,1,1],[1,3,2],[3,1,4]],[7,13,17],{title:'LGS (3×3)'}),
+ tLGS([[1,2,-1],[2,-1,3],[1,1,1]],[1,12,6],{inv:true,vars:['x','y','z'],title:'LGS mit Matrixinversion'}),
+ tLGS([[1,-2,1],[3,1,-1],[2,3,2]],[5,0,3],{cramer:true,title:'LGS mit der Cramerschen Regel (3×3)'}),
+ tLGS([[2,1,3],[1,2,1],[3,1,2]],[110,60,110],{title:'Textaufgabe: Rohstoffverbrauch',prompt:'Eine Manufaktur stellt drei Müslimischungen M₁, M₂ und M₃ her. Eine Packung M₁, M₂, M₃ benötigt 2, 1 und 3 Einheiten Hafer, 1, 2 und 1 Einheiten Nüsse sowie 3, 1 und 2 Einheiten Trockenfrüchte. Vorrätig sind 110 Einheiten Hafer, 60 Einheiten Nüsse und 110 Einheiten Trockenfrüchte, die vollständig verbraucht werden sollen. Mit den Packungszahlen x₁, x₂, x₃ lautet das LGS:'}),
+ tLGS([[1,8],[1,15]],[19.6,28],{vars:['g','p'],title:'Textaufgabe: Mobilfunktarif',prompt:'Ein Mobilfunktarif besteht aus einer Grundgebühr g (in €) und einem Preis p (in € je GB Datenvolumen). Für 8 GB zahlt man 19,60 €, für 15 GB 28,00 €. Das LGS lautet:',after:'Dezimalzahlen mit Punkt oder Komma eingeben.'}),
+ tSolv([[2,-1],[-4,2]],[3,5]),tSolv([[1,2,1],[2,1,3],[3,3,4]],[4,5,9]),tSolv([[2,1,0],[0,1,3],[1,0,1]],[5,7,3]),
+ tHom([[2,1,3],[1,0,2],[3,1,5]]),tHom([[3,2],[1,4]]),
+ tQF(-3,4,-2),tQF(4,-6,3),tQF(2,8,3),tQF(4,-12,9),tQF(-1,6,-9),tQF(5,4,0),
+ tQF3([[3,1,0],[1,2,1],[0,1,4]]),tQF3([[-3,1,0],[1,-2,1],[0,1,-1]]),tQF3([[2,3,0],[3,1,1],[0,1,2]]),
+ tQFc(1,-4,2,2,1),tQFc(-2,2,1,1,3),tQFc(3,0,-2,1,1),tQFc(0,4,-1,3,-1),
+ // Kapitel 2
+ tAbl('4*x^3-5*x^2+7*x-2','12*x^2-10*x+7',2,'Summen- und Potenzregel'),
+ tAbl('(2*x+3)*(x^2-4)','2*(x^2-4)+(2*x+3)*2*x',-1,'Produktregel'),
+ tAbl('x^2*exp(x)','(2*x+x^2)*exp(x)',1,'Produktregel'),
+ tAbl('x*ln(x)','ln(x)+1',1,'Produktregel'),
+ tAbl('(3*x-1)/(x+2)','7/(x+2)^2',1,'Quotientenregel'),
+ tAbl('(x^2+1)/(2*x-1)','(2*x^2-2*x-2)/(2*x-1)^2',2,'Quotientenregel'),
+ tAbl('(3*x^2+1)^4','24*x*(3*x^2+1)^3',1,'Kettenregel'),
+ tAbl('sqrt(5*x+4)','5/(2*sqrt(5*x+4))',1,'Kettenregel'),
+ tAbl('exp(2*x-4)','2*exp(2*x-4)',2,'Kettenregel'),
+ tAbl('ln(x^2+3)','2*x/(x^2+3)',1,'Kettenregel'),
+ tAbl('exp(-x^2)','-2*x*exp(-x^2)',1,'Kettenregel'),
+ tAbl('x^4-3*x^2+2*x','4*x^3-6*x+2',2,'Potenzregel','12*x^2-6'),
+ tAbl('x*exp(2*x)','(1+2*x)*exp(2*x)',0,'Produkt- und Kettenregel','(4+4*x)*exp(2*x)'),
+ tAbl('ln(2*x+1)','2/(2*x+1)',1,'Kettenregel','-4/(2*x+1)^2'),
+ tTang('x^3-2*x+1','3*x^2-2',2),tTang('2*sqrt(x)','1/sqrt(x)',4),tTang('exp(x-1)+x','exp(x-1)+1',1),
+ tImpl('x^2+x*y+y^2','2*x+y','x+2*y',1,2),tImpl('x^3+y^3-3*x*y','3*x^2-3*y','3*y^2-3*x',2,1),tImpl('x^2*y+y^3','2*x*y','x^2+3*y^2',2,1),
+ tMono('2*x^3-3*x^2-36*x+4','6*x^2-6*x-36','12*x-6',-2,3,0.5),tMono('-x^3+6*x^2+15*x-7','-3*x^2+12*x+15','-6*x+12',-1,5,2),
+ tDiffl('x^3-2*x','3*x^2-2',2,0.1),tDiffl('sqrt(x)','1/(2*sqrt(x))',25,2),tDiffl('ln(x)','1/x',4,-0.2),
+ tTaylor('sqrt(x)','1/(2*sqrt(x))','-1/(4*x^(3/2))',4,4.2),tTaylor('exp(2*x)','2*exp(2*x)','4*exp(2*x)',0,0.1),tTaylor('ln(x)','1/x','-1/x^2',1,1.2),
+ tRate('x^2+3*x','2*x+3',2,5),tRate('100*exp(0.05*x)','5*exp(0.05*x)',0,10),
+ tEla('200-4*x','-4',30,PN),tEla('90-3*x','-3',10,PN),tEla('90-3*x','-3',15,PN),
+ tEla('5*x^2+20','10*x',4,{fn:'K',title:'Elastizität einer Kostenfunktion',prompt:'Die Kostenfunktion eines Betriebs ist'}),
+ tEla('3*x^0.5','1.5*x^(-0.5)',9),tEla('x*exp(-0.1*x)','(1-0.1*x)*exp(-0.1*x)',4),
+ tNewton('x^3+x-3','3*x^2+1',1),tNewton('x^2-7','2*x',3),tNewton('exp(x)-3*x','exp(x)-3',0),
+ tLH(['x^2+x-6','2*x+1'],['x^2-4','2*x'],2),tLH(['exp(3*x)-1','3*exp(3*x)'],['2*x','2'],0),tLH(['ln(x)','1/x'],['x^2-1','2*x'],1),
+ tLH(['sqrt(x+5)-3','1/(2*sqrt(x+5))'],['x-4','1'],4),
+ tLH(['exp(x)-1-x','exp(x)-1','exp(x)'],['x^2','2*x','2'],0),tLH(['x^3-3*x+2','3*x^2-3','6*x'],['x^2-2*x+1','2*x-2','2'],1),
+ // Kapitel 3
+ tExtr('x^3-3*x^2-24*x+10','3*x^2-6*x-24','6*x-6',[-2,4]),tExtr('-2*x^3+3*x^2+12*x-5','-6*x^2+6*x+12','-12*x+6',[-1,2]),
+ tExtr('x^4-8*x^2+3','4*x^3-16*x','12*x^2-16',[-2,0,2]),tExtr('x*exp(-x/2)','(1-x/2)*exp(-x/2)','(x/4-1)*exp(-x/2)',[2]),
+ tExtr('x^2-8*ln(x)','2*x-8/x','2+8/x^2',[2],XP),tExtr('x+9/x','1-9/x^2','18/x^3',[3],XP),tExtr('exp(x)-2*x','exp(x)-2','exp(x)',[Math.log(2)]),
+ tGlob('x^3-3*x^2-9*x+4','3*x^2-6*x-9',0,6,[3]),tGlob('-x^2+4*x+1','-2*x+4',-1,3,[2]),tGlob('x^3-12*x','3*x^2-12',-3,5,[-2,2]),
+ tGlob('x*exp(-x)','(1-x)*exp(-x)',0,3,[1]),tGlob('2*x^3-9*x^2+12*x','6*x^2-18*x+12',0,3,[1,2]),
+ tWP('x^3+6*x^2-5*x+2','3*x^2+12*x-5','6*x+12',[-2]),tWP('-x^3+3*x^2+2','-3*x^2+6*x','-6*x+6',[1]),tWP('x^4-6*x^2+8*x','4*x^3-12*x+8','12*x^2-12',[-1,1]),
+ tWP('x*exp(-x)','(1-x)*exp(-x)','(x-2)*exp(-x)',[2]),tWP('exp(-x^2/2)','-x*exp(-x^2/2)','(x^2-1)*exp(-x^2/2)',[-1,1]),
+ tGewinn('100-2*x','x^2+10*x+200','-3*x^2+90*x-200','-6*x+90','-6',15),tGewinn('60-0.5*x','20*x+150','-0.5*x^2+40*x-150','-x+40','-1',40),
+ tGewinn('51','x^3-6*x^2+15*x+20','-x^3+6*x^2+36*x-20','-3*x^2+12*x+36','-6*x+12',6,{prompt:'Ein Mengenanpasser (fester Marktpreis)'}),
+ tErl('80-4*x','80*x-4*x^2','80-8*x',10),tErl('120-3*x','120*x-3*x^2','120-6*x',20),
+ tStk('2*x^2+10*x+72','2*x+10+72/x','2-72/x^2','144/x^3',6),tStk('0.5*x^2+4*x+50','0.5*x+4+50/x','0.5-50/x^2','100/x^3',10)
 ];
 /* ===== Probetests ===== */
 const P=(t,pts)=>Object.assign({},t,{pts});
 const qsc=(topic,title,text,opts,expl)=>T(topic,title,text,[sc('',opts,0)],expl);
 const TESTS=[
- {name:'Probetest 1',tasks:[
-  P(tMul([[2,-1,3],[0,4,1]],[[1,2],[-2,0],[3,1]]),3),
-  P(tVec([2,-1,2],[1,3,-2]),3),
-  P(tAngle([3,1],[1,2]),2),
-  P(tDetProps([[2,1,0],[1,3,1],[0,2,1]],[[1,0,2],[0,1,0],[3,0,1]]),5),
-  P(tInv([[3,1],[5,2]]),3),
-  P(tRank([[1,2,1],[2,4,2],[1,0,3]]),2),
-  P(tIdemSC([[[1,2],[2,1]],[[3,-6],[1,-2]],[[-1,0],[0,-1]],[[1,1],[1,1]]],1),2),
-  P(qsc('mat','Matrixalgebra (Single Choice)','Vereinfachen Sie (alle Matrizen quadratisch und regulär): (B′A′)′(CAB)⁻¹ = …',['C⁻¹','C','(AB)²C⁻¹','B⁻¹A⁻¹C⁻¹'],'(B′A′)′ = AB und (CAB)⁻¹ = (AB)⁻¹C⁻¹. Produkt: AB(AB)⁻¹C⁻¹ = C⁻¹.'),2),
-  P(tQF(3,-4,2),3),
-  P(tQF3([[-1,1,0],[1,-2,1],[0,1,-3]]),4)]},
- {name:'Probetest 2',tasks:[
-  P(tMul([[1,2],[0,-1],[3,1]],[[2,0,1],[-1,3,2]]),3),
-  P(tVec([4,0,-3],[1,2,2]),3),
-  P(tAngle([-2,4],[3,4]),2),
-  P(tOrth([2,1,-2],[1,2],1),3),
-  P(tDet([[2,0,1,0],[1,3,0,0],[0,0,2,1],[0,4,0,1]]),3),
-  P(tInv([[1,0,2],[2,1,0],[0,1,1]]),5),
-  P(tRank([[1,-1,2,0],[2,-2,5,1],[3,-3,7,1]]),2),
-  P(tIdemX(3,2),2),
-  P(tQF(-2,6,-5),3),
-  P(tQFc(1,4,1,1,1),3)]},
- {name:'Probetest 3',tasks:[
-  P(tMul([[1,0,2],[-1,3,1],[2,1,0]],[[2,1,0],[0,-1,3],[1,2,1]]),3),
-  P(tVec([1,-2,2],[3,1,0]),3),
-  P(tAngle([-7,2],[0,-3]),2),
-  P(tOrth([1,1,1],[1,-2],3),3),
-  P(tDetProps([[1,2,0],[3,1,1],[0,2,2]],[[2,0,1],[0,1,0],[1,0,1]]),5),
-  P(tInv([[4,2],[3,2]]),3),
-  P(tRank([[2,1,0],[1,1,1],[0,1,3]]),2),
-  P(tIdemSC([[[2,1],[1,2]],[[0,2],[2,0]],[[4,-12],[1,-3]],[[1,-1],[-1,1]]],2),2),
-  P(tSolveX([[2,1],[1,1]],[[3,1],[2,0]],true),3),
-  P(tLGS([[1,2,-1],[2,1,1],[1,-1,3]],[2,7,8],{}),4)]}
+ {name:'Probetest 1 · Lineare Algebra',tasks:[
+  P(tMul([[1,-2,4],[3,0,-1]],[[2,1],[0,-3],[1,2]]),3),
+  P(tVec([3,-2,6],[2,1,-1]),3),
+  P(tAngle([2,3],[4,-1]),2),
+  P(tDetProps([[1,2,0],[0,3,1],[2,0,1]],[[2,0,1],[1,1,0],[0,3,1]]),5),
+  P(tInv([[4,3],[5,4]]),3),
+  P(tRank([[1,3,2],[2,6,4],[1,0,5]]),2),
+  P(tIdemSC([[[2,1],[1,2]],[[4,6],[-2,-3]],[[-1,0],[0,-1]],[[2,-2],[-2,2]]],1),2),
+  P(qsc('mat','Matrixalgebra (Single Choice)','Vereinfachen Sie (A und B quadratisch und regulär): A⁻¹(BA⁻¹)⁻¹B = …',['I','A⁻¹B','B⁻¹A','(AB)⁻¹'],'(BA⁻¹)⁻¹ = (A⁻¹)⁻¹B⁻¹ = AB⁻¹. Also A⁻¹·A·B⁻¹·B = I·I = I.'),2),
+  P(tQF(5,-6,2),3),
+  P(tQF3([[-1,1,0],[1,-3,1],[0,1,-2]]),4)]},
+ {name:'Probetest 2 · Lineare Algebra',tasks:[
+  P(tMul([[2,1],[-1,0],[4,3]],[[1,0,-2],[3,2,1]]),3),
+  P(tVec([1,4,-8],[2,-2,1]),3),
+  P(tAngle([-1,3],[2,4]),2),
+  P(tOrth([1,3,-2],[4,2],1),3),
+  P(tDet([[1,0,2,0],[0,3,0,1],[2,0,0,4],[0,1,5,0]]),3),
+  P(tInv([[1,1,0],[0,1,2],[1,0,1]]),5),
+  P(tRank([[1,2,-1,3],[2,4,-1,5],[3,6,-2,8]]),2),
+  P(tIdemX(4,-3),2),
+  P(tQF(-3,8,-6),3),
+  P(tQFc(2,-2,1,1,2),3)]},
+ {name:'Probetest 3 · Lineare Algebra',tasks:[
+  P(tMul([[2,0,1],[1,-1,3],[0,2,1]],[[1,2,0],[3,0,-1],[2,1,1]]),3),
+  P(tVec([2,-1,2],[0,3,4]),3),
+  P(tAngle([-5,1],[1,-4]),2),
+  P(tOrth([2,2,1],[1,-3],2),3),
+  P(tDetProps([[2,1,0],[0,1,3],[1,0,2]],[[1,0,1],[2,1,0],[0,0,3]]),5),
+  P(tInv([[5,2],[4,2]]),3),
+  P(tRank([[1,2,1],[0,1,2],[2,1,0]]),2),
+  P(tIdemSC([[[1,1],[1,1]],[[0,2],[2,0]],[[5,-4],[5,-4]],[[1,-1],[-1,1]]],2),2),
+  P(tSolveX([[3,1],[2,1]],[[1,4],[0,2]],true),3),
+  P(tLGS([[2,1,-1],[1,3,2],[3,-1,1]],[5,5,0],{}),4)]},
+ {name:'Probetest 4 · Differentiation',tasks:[
+  P(tAbl('(x^2+2)*(3*x-1)','2*x*(3*x-1)+3*(x^2+2)',1,'Produktregel'),3),
+  P(tAbl('(2*x+1)/(x-3)','-7/(x-3)^2',4,'Quotientenregel'),3),
+  P(tAbl('ln(3*x^2+1)','6*x/(3*x^2+1)',1,'Kettenregel','(6-18*x^2)/(3*x^2+1)^2'),4),
+  P(tTang('x^2*exp(x-1)','(2*x+x^2)*exp(x-1)',1),3),
+  P(tImpl('x^2+2*x*y-y^2','2*x+2*y','2*x-2*y',3,1),3),
+  P(tEla('150-5*x','-5',12,PN),3),
+  P(tTaylor('sqrt(x)','1/(2*sqrt(x))','-1/(4*x^(3/2))',9,9.3),5),
+  P(tNewton('x^3+2*x-4','3*x^2+2',1),3),
+  P(tLH(['exp(2*x)-1','2*exp(2*x)'],['ln(1+x)','1/(1+x)'],0),3)]},
+ {name:'Probetest 5 · Differentiation & Optimierung',tasks:[
+  P(tAbl('x^3*exp(-x)','(3*x^2-x^3)*exp(-x)',1,'Produktregel'),3),
+  P(tMono('x^3-6*x^2-15*x+3','3*x^2-12*x-15','6*x-12',-1,5,2),4),
+  P(tExtr('2*x^3-3*x^2-12*x+6','6*x^2-6*x-12','12*x-6',[-1,2]),6),
+  P(tExtr('x^2-18*ln(x)','2*x-18/x','2+18/x^2',[3],XP),3),
+  P(tGlob('x^3-6*x^2+5','3*x^2-12*x',-1,5,[0,4]),4),
+  P(tWP('x^3-3*x^2+7*x-1','3*x^2-6*x+7','6*x-6',[1]),3),
+  P(tGewinn('90-x','2*x^2+6*x+100','-3*x^2+84*x-100','-6*x+84','-6',14),4),
+  P(tStk('3*x^2+5*x+48','3*x+5+48/x','3-48/x^2','96/x^3',4),3)]}
 ];
 /* ===== Ansichten ===== */
 let timerId=null;
 function listView(main,pool,title,intro){
  main.appendChild(el('div','card',`<h2>${title}</h2><div class="mut">${intro}</div>`));
- const bar=el('div','bar'),sel=el('select');sel.appendChild(new Option('Alle Themen ('+pool.length+')',''));
- Object.keys(TOP).forEach(k=>{const n=pool.filter(t=>t.topic===k).length;if(n)sel.appendChild(new Option(TOP[k]+' ('+n+')',k))});
+ const bar=el('div','bar'),sel=el('select');sel.appendChild(new Option('Alle Kapitel ('+pool.length+')',''));
+ CHAP.forEach(([name,keys],c)=>{const n=pool.filter(t=>keys.indexOf(t.topic)>=0).length;if(!n)return;const g=document.createElement('optgroup');g.label=name;g.appendChild(new Option('Ganzes Kapitel ('+n+')','c'+c));
+  keys.forEach(k=>{const m=pool.filter(t=>t.topic===k).length;if(m)g.appendChild(new Option(TOP[k]+' ('+m+')',k))});sel.appendChild(g)});
  bar.appendChild(el('span','','Thema:'));bar.appendChild(sel);main.appendChild(bar);
  const list=el('div');main.appendChild(list);
- const draw=()=>{list.innerHTML='';pool.filter(t=>!sel.value||t.topic===sel.value).forEach((t,i)=>list.appendChild(renderTask(t,'practice',i+1).box))};
+ const draw=()=>{const v=sel.value,keys=/^c\d$/.test(v)?CHAP[+v.slice(1)][1]:null;list.innerHTML='';pool.filter(t=>!v||(keys?keys.indexOf(t.topic)>=0:t.topic===v)).forEach((t,i)=>list.appendChild(renderTask(t,'practice',i+1).box))};
  sel.onchange=draw;draw()}
 function runTest(main,k){const test=TESTS[k],total=test.tasks.reduce((s,t)=>s+t.pts,0);main.innerHTML='';
  const tb=el('div','timer',`<strong>${test.name}</strong><span class="mut">${test.tasks.length} Aufgaben · ${total} Punkte · keine Rückmeldung vor der Abgabe</span><span id="clock">30:00</span>`);
@@ -460,20 +675,21 @@ function runTest(main,k){const test=TESTS[k],total=test.tasks.reduce((s,t)=>s+t.
  timerId=setInterval(()=>{left--;clock.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left<=300)clock.classList.add('warn');if(left<=0)submit(true)},1000);
  fin.onclick=fin2.onclick=()=>{if(confirm('Test wirklich abgeben? Danach sind keine Änderungen mehr möglich.'))submit(false)}}
 const VIEWS={
- home(main){main.appendChild(el('div','card',`<h2>Lernapp Lineare Algebra</h2><p>Zur Vorlesung <strong>Wirtschaftsmathematik, Kapitel 1 „Lineare Algebra“</strong> (Prof. Dimpfl, Universität Hohenheim). Alle Aufgaben verwenden die Schreibweise der Vorlesung (A′ für die Transponierte, rg(A) für den Rang).</p>`));
-  const g=el('div','grid');[['mc','Multiple Choice',MCQ.length+' Verständnisfragen mit Erklärung'],['calc','Rechenaufgaben',CALC.length+' Aufgaben mit Zahlen- und Matrixeingabe'],['tests','Probetests','3 Tests · je 30 Minuten · wie der Zwischentest'],['formeln','Formeln','Das Wichtigste aus Kapitel 1 auf einen Blick']].forEach(([v,t,d])=>{const b=el('button','tile',`<small>${t}</small><span>${d}</span>`);b.onclick=()=>show(v);g.appendChild(b)});main.appendChild(g);
-  main.appendChild(el('div','card',`<h2>So sieht der echte Test aus</h2><ul><li><strong>Erster Zwischentest am 20. November 2026</strong>, 30 Minuten, digital auf ILIAS-ok in Präsenz (eigener Laptop mit Safe Exam Browser – vorher installieren und testen!).</li><li>Freiwillig und unbenotet, bringt aber bis zu 3 Bonuspunkte für die Klausur: unter 50 % → 0, ab 50 % → 1, ab 70 % → 2, ab 85 % → 3 Punkte.</li><li>In den Vorjahren rund 9–10 Aufgaben, fast alle mit <strong>Zahlen- oder Matrixeingabe</strong>, nur wenige Single/Multiple Choice. Die Aufgaben stammen aus den wöchentlichen Online-Aufgaben, nur mit anderen Zahlen.</li><li>Typische Themen im 1. Test: Matrixmultiplikation, Vektorprodukt und Länge, Winkel zwischen Vektoren, Orthogonalität, Determinante (inkl. Rechenregeln), Inverse, Rang, Idempotenz, Matrixgleichung nach X auflösen, quadratische Formen.</li><li>Brüche werden als z. B. <code>3/7</code> eingegeben, Winkel auf ganze Grad gerundet.</li><li>Erlaubt sind nur die zugelassenen wissenschaftlichen Taschenrechner (z. B. Casio fx-810DE CW, TI-30X Prio MathPrint, Sharp EL-W550TG).</li></ul><p class="mut">Die beste Vorbereitung bleiben die Online-Aufgaben (Format A und B) auf ILIAS-ok – diese App ergänzt sie, ersetzt sie aber nicht.</p>`));
-  main.appendChild(el('div','card',`<h2>Eingabe-Hinweise</h2><ul><li>Ganze Zahlen, Dezimalzahlen (Punkt oder Komma) und Brüche wie <code>-3/2</code> werden akzeptiert.</li><li>Gerundete Ergebnisse auf 2 Dezimalstellen angeben.</li><li>„Prüfen“ zeigt, was stimmt; „Lösung zeigen“ blendet Ergebnis und Lösungsweg ein.</li></ul>`))},
- mc(main){listView(main,MCQ,'Multiple Choice','Verständnisfragen zu allen Abschnitten von Kapitel 1. Bei „Multiple Choice“ können mehrere Antworten richtig sein, bei „Single Choice“ genau eine. Die Reihenfolge der Antworten wird jedes Mal gemischt.')},
+ home(main){main.appendChild(el('div','card',`<h2>Lernapp Wirtschaftsmathematik</h2><p>Zur Vorlesung <strong>Wirtschaftsmathematik</strong> (Prof. Dimpfl, Universität Hohenheim) – <strong>Kapitel 1 „Lineare Algebra“</strong>, <strong>Kapitel 2 „Differentiation und ihre Anwendung“</strong> und <strong>Kapitel 3 „Optimierung von Funktionen einer Variable“</strong>. Die Schreibweise folgt der Vorlesung; alle Aufgaben haben eigene Zahlen und Funktionen (keine Folienbeispiele).</p>`));
+  const g=el('div','grid');[['mc','Multiple Choice',MCQ.length+' Verständnisfragen mit Erklärung'],['calc','Rechenaufgaben',CALC.length+' Aufgaben mit Zahlen- und Matrixeingabe'],['tests','Probetests',TESTS.length+' Tests · je 30 Minuten · wie der Zwischentest'],['formeln','Formeln','Das Wichtigste aus Kapitel 1 bis 3 auf einen Blick']].forEach(([v,t,d])=>{const b=el('button','tile',`<small>${t}</small><span>${d}</span>`);b.onclick=()=>show(v);g.appendChild(b)});main.appendChild(g);
+  main.appendChild(el('div','card',`<h2>Kapitel und Themen</h2><table class="info">${CHAP.map(([n,ks])=>`<tr><th>${n}</th><td>${ks.map(k=>TOP[k]).join(' · ')}</td></tr>`).join('')}</table><p class="mut">In „Multiple Choice“ und „Rechenaufgaben“ lässt sich oben ein ganzes Kapitel oder ein einzelnes Thema auswählen.</p>`));
+  main.appendChild(el('div','card',`<h2>So laufen die Zwischentests</h2><ul><li>30 Minuten, digital auf ILIAS-ok in Präsenz (eigener Laptop mit Safe Exam Browser).</li><li>Freiwillig und unbenotet, aber bis zu 3 Bonuspunkte für die Klausur: unter 50 % → 0, ab 50 % → 1, ab 70 % → 2, ab 85 % → 3 Punkte.</li><li>Rund 9–10 Aufgaben, fast alle mit <strong>Zahlen- oder Matrixeingabe</strong>, nur wenige Single/Multiple Choice.</li><li>Brüche als z. B. <code>3/7</code> eingeben; gerundete Ergebnisse so genau wie in der Aufgabe verlangt.</li><li>Erlaubt sind nur die zugelassenen wissenschaftlichen Taschenrechner.</li></ul><p class="mut">Die beste Vorbereitung bleiben die Online-Aufgaben auf ILIAS-ok – diese App ergänzt sie, ersetzt sie aber nicht.</p>`));
+  main.appendChild(el('div','card',`<h2>Eingabe-Hinweise</h2><ul><li>Ganze Zahlen, Dezimalzahlen (Punkt oder Komma) und Brüche wie <code>-3/2</code> werden akzeptiert.</li><li>Steht bei einer Aufgabe „auf 2 (3, 4) Dezimalstellen“, bitte genau so runden. Exakte Brüche sind immer erlaubt.</li><li>„Prüfen“ zeigt, was stimmt; „Lösung zeigen“ blendet Ergebnis und Lösungsweg ein.</li></ul>`))},
+ mc(main){listView(main,MCQ,'Multiple Choice','Verständnisfragen zu Kapitel 1 bis 3. Bei „Multiple Choice“ können mehrere Antworten richtig sein, bei „Single Choice“ genau eine. Die Reihenfolge der Antworten wird jedes Mal gemischt.')},
  calc(main){listView(main,CALC,'Rechenaufgaben','Aufgaben im Stil der ILIAS-Online-Aufgaben: Ergebnis eintippen, prüfen, bei Bedarf Lösungsweg ansehen. Erst selbst auf Papier rechnen!')},
- tests(main){const st=load().tests||{};main.appendChild(el('div','card',`<h2>Probetests</h2><p>Jeder Probetest dauert <strong>30 Minuten</strong> und ist wie der Zwischentest aufgebaut. Während des Tests gibt es keine Rückmeldung; ausgewertet wird erst nach der Abgabe (oder automatisch, wenn die Zeit abgelaufen ist). Taschenrechner, Stift und Papier bereitlegen.</p>`));
+ tests(main){const st=load().tests||{};main.appendChild(el('div','card',`<h2>Probetests</h2><p>Jeder Probetest dauert <strong>30 Minuten</strong> und ist wie ein Zwischentest aufgebaut: Test 1–3 zur Linearen Algebra, Test 4 zur Differentiation, Test 5 zu Differentiation und Optimierung. Während des Tests gibt es keine Rückmeldung; ausgewertet wird erst nach der Abgabe (oder automatisch, wenn die Zeit abgelaufen ist). Taschenrechner, Stift und Papier bereitlegen.</p>`));
   const g=el('div','grid');TESTS.forEach((t,k)=>{const b=el('button','tile',`<small>${t.name}</small><span>${t.tasks.length} Aufgaben · ${t.tasks.reduce((s,x)=>s+x.pts,0)} Punkte</span><span class="mut">${st[k]!==undefined?'Bestes Ergebnis: '+nstr(st[k])+' %':'noch nicht bearbeitet'}</span>`);b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==='tests'));runTest(main,k);window.scrollTo(0,0)};g.appendChild(b)});main.appendChild(g)},
  formeln(main){main.appendChild(el('div','card fs',FORMELN))}
 };
 function show(v){if(timerId){clearInterval(timerId);timerId=null}
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  const main=$('#view');main.innerHTML='';VIEWS[v](main);window.scrollTo(0,0)}
-const FORMELN=`<h2>Formeln zu Kapitel 1</h2>
+const FORMELN=`<h2>Kapitel 1 · Lineare Algebra</h2>
 <h3>Vektoren</h3><ul><li>Inneres Produkt: v′w = Σvᵢwᵢ (Skalar); äußeres Produkt: vw′ (Matrix)</li><li>Länge: ‖v‖ = √(v′v); normierter Vektor: ṽ = v/‖v‖</li><li>Winkel: cos γ = v′w / (‖v‖·‖w‖); orthogonal ⇔ v′w = 0; orthonormal = orthogonal und Länge 1</li><li>Konvexkombination: Gewichte ≥ 0 mit Summe 1</li><li>Linear unabhängig: Σλᵢvᵢ = 0 nur für alle λᵢ = 0; Basis des ℝⁿ: n linear unabhängige Vektoren</li><li>Summen: ι′x = Σxᵢ, x′x = Σxᵢ², x′y = Σxᵢyᵢ</li></ul>
 <h3>Matrizenrechnung</h3><ul><li>Konformität: (n×m)(m×p) → (n×p); Element (i, j) = Zeile i mal Spalte j</li><li>(AB)C = A(BC), A(B + C) = AB + AC, aber im Allgemeinen AB ≠ BA</li><li>(A′)′ = A, (A + B)′ = A′ + B′, (AB)′ = B′A′</li><li>(A + B)² = A² + AB + BA + B²; A⁰ = I; keine Division durch Matrizen</li></ul>
 <h3>Besondere Matrizen</h3><ul><li>Symmetrisch: A′ = A; B′B und BB′ sind immer symmetrisch</li><li>Idempotent: AA = A (z. B. I, P = X(X′X)⁻¹X′)</li><li>Diagonal-, Dreiecks-, Einheits- und Nullmatrix</li></ul>
@@ -481,7 +697,18 @@ const FORMELN=`<h2>Formeln zu Kapitel 1</h2>
 <h3>Inverse</h3><ul><li>AA⁻¹ = A⁻¹A = I; nur für quadratische, reguläre Matrizen; eindeutig</li><li>2×2: A⁻¹ = 1/|A| · ${M([['a₂₂','−a₁₂'],['−a₂₁','a₁₁']])}</li><li>Allgemein: bᵢⱼ = (1/|A|)(−1)<sup>i+j</sup>|Aⱼᵢ| oder Gauß: (A | I) → (I | A⁻¹)</li><li>(A⁻¹)⁻¹ = A, (AB)⁻¹ = B⁻¹A⁻¹, (A′)⁻¹ = (A⁻¹)′</li><li>AX = B → X = A⁻¹B; XA = B → X = BA⁻¹</li></ul>
 <h3>Rang</h3><ul><li>Maximale Anzahl linear unabhängiger Spalten = Zeilen; rg(A) ≤ min(m, n)</li><li>rg(A) = rg(A′) = rg(A′A); n×n-Matrix regulär ⇔ rg(A) = n</li><li>Bestimmung: Gauß → Anzahl der Zeilen ungleich null in der Stufenform</li></ul>
 <h3>Lineare Gleichungssysteme Ax = b (m Unbekannte)</h3><ul><li>rg(A) &lt; rg(A | b): keine Lösung</li><li>rg(A) = rg(A | b) = m: genau eine Lösung</li><li>rg(A) = rg(A | b) = r &lt; m: unendlich viele Lösungen, m − r freie Variablen</li><li>Lösung: x = A⁻¹b, Cramer xⱼ = |A(j)|/|A|, oder Gauß-Elimination</li><li>Homogen (b = 0): immer triviale Lösung; nichttriviale nur bei rg(A) &lt; m</li></ul>
-<h3>Quadratische Formen</h3><ul><li>Q = ax² + 2bxy + cy² = x′Ax mit A = ${M([['a','b'],['b','c']])}</li><li>a &gt; 0 und ac − b² &gt; 0: positiv definit; a &lt; 0 und ac − b² &gt; 0: negativ definit; ac − b² &lt; 0: indefinit</li><li>Allgemein über führende Hauptminoren: alle &gt; 0 → positiv definit; −, +, −, … → negativ definit</li><li>Unter Nebenbedingung αx + βy = 0: geränderte Matrix ${M([[0,'α','β'],['α','a','b'],['β','b','c']])}; Determinante &lt; 0 → positiv definit, &gt; 0 → negativ definit (unter der NB)</li></ul>`;
+<h3>Quadratische Formen</h3><ul><li>Q = ax² + 2bxy + cy² = x′Ax mit A = ${M([['a','b'],['b','c']])}</li><li>a &gt; 0 und ac − b² &gt; 0: positiv definit; a &lt; 0 und ac − b² &gt; 0: negativ definit; ac − b² &lt; 0: indefinit</li><li>Allgemein über führende Hauptminoren: alle &gt; 0 → positiv definit; −, +, −, … → negativ definit</li><li>Unter Nebenbedingung αx + βy = 0: geränderte Matrix ${M([[0,'α','β'],['α','a','b'],['β','b','c']])}; Determinante &lt; 0 → positiv definit, &gt; 0 → negativ definit (unter der NB)</li></ul>
+<h2>Kapitel 2 · Differentiation</h2>
+<h3>Ableitungsregeln</h3><ul><li>f′(a) = lim<sub>h→0</sub> (f(a + h) − f(a))/h = Steigung der Tangente; Tangente: y = f(a) + f′(a)(x − a)</li><li>(xⁿ)′ = n·x<sup>n−1</sup>, (e<sup>x</sup>)′ = e<sup>x</sup>, (a<sup>x</sup>)′ = a<sup>x</sup>·ln a, (ln x)′ = 1/x, (√x)′ = 1/(2√x)</li><li>Summe: (af + bg)′ = af′ + bg′; Produkt: (fg)′ = f′g + fg′; Quotient: (f/g)′ = (f′g − fg′)/g²</li><li>Kettenregel: (f(g(x)))′ = f′(g(x))·g′(x); Umkehrfunktion: (f⁻¹)′(y₀) = 1/f′(x₀)</li><li>Implizit: Gleichung nach x ableiten, y als Funktion von x behandeln, nach y′ auflösen</li></ul>
+<h3>Monotonie und Krümmung</h3><ul><li>f′ &gt; 0 → streng monoton steigend; f′ &lt; 0 → streng monoton fallend</li><li>f″ ≥ 0 ⇔ konvex; f″ ≤ 0 ⇔ konkav</li></ul>
+<h3>Differential, Approximation, Taylor</h3><ul><li>Differential: dy = f′(x)·dx ≈ Δy = f(x + dx) − f(x)</li><li>Lineare Approximation: f(x) ≈ f(a) + f′(a)(x − a)</li><li>Taylor-Polynom: f(x) ≈ f(a) + f′(a)(x − a) + f″(a)/2!·(x − a)² + … + f<sup>(n)</sup>(a)/n!·(x − a)ⁿ</li></ul>
+<h3>Änderungsraten und Elastizität</h3><ul><li>Durchschnittlich: (f(b) − f(a))/(b − a); momentan: f′(x); relativ: f′(x)/f(x)</li><li>Elastizität: ε = f′(x)·x/f(x) – prozentuale Änderung von f bei 1 % Änderung von x</li><li>|ε| &gt; 1 elastisch, |ε| &lt; 1 unelastisch, ε = 0 vollkommen unelastisch; A·x<sup>b</sup> hat konstante Elastizität b</li></ul>
+<h3>Grenzwerte, Stetigkeit, Newton, L’Hospital</h3><ul><li>Differenzierbar ⇒ stetig (nicht umgekehrt, z. B. |x| bei 0)</li><li>Zwischenwertsatz: f stetig auf [a, b] nimmt jeden Wert zwischen f(a) und f(b) an</li><li>Newton-Verfahren: x<sub>n+1</sub> = x<sub>n</sub> − f(x<sub>n</sub>)/f′(x<sub>n</sub>)</li><li>L’Hospital: bei „0/0“ oder „∞/∞“ gilt lim f/g = lim f′/g′ (Zähler und Nenner getrennt ableiten)</li></ul>
+<h2>Kapitel 3 · Optimierung</h2>
+<h3>Lokale Extremwerte</h3><ul><li>Stationärer Punkt: f′(c) = 0 (notwendig für ein inneres Extremum, aber nicht hinreichend)</li><li>f′(c) = 0 und f″(c) &lt; 0 → lokales Maximum; f″(c) &gt; 0 → lokales Minimum; f″(c) = 0 → keine Entscheidung</li><li>Test mit f′: Vorzeichenwechsel + → − Maximum, − → + Minimum, kein Wechsel → Sattelpunkt</li><li>f konkav (konvex): jeder stationäre Punkt ist globales Maximum (Minimum)</li></ul>
+<h3>Globale Extrema</h3><ul><li>Extremwertsatz: f stetig auf [a, b] → Maximum und Minimum existieren</li><li>Kandidaten: stationäre Punkte im Inneren, Randpunkte a und b, Stellen ohne Ableitung → Funktionswerte vergleichen</li></ul>
+<h3>Wendepunkte</h3><ul><li>f″(c) = 0 und Vorzeichenwechsel von f″ (Krümmung ändert sich)</li></ul>
+<h3>Ökonomische Anwendungen</h3><ul><li>Erlös E(x) = p(x)·x, Gewinn G(x) = E(x) − K(x); Gewinnmaximum: G′ = 0 ⇔ Grenzerlös = Grenzkosten, G″ &lt; 0</li><li>Stückkosten k(x) = K(x)/x; im Minimum gilt Grenzkosten = Stückkosten</li></ul>`;
 if(typeof document!=='undefined'){
  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(timerId&&!confirm('Der laufende Probetest wird abgebrochen. Fortfahren?'))return;show(b.dataset.v)});
  show('home')}
