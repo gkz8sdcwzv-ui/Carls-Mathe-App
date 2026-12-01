@@ -60,6 +60,11 @@ ul{padding-left:1.2rem;margin:.4rem 0}
 .fs h2{margin-top:1.6rem;border-bottom:1px solid var(--bd);padding-bottom:.3rem}
 .fs h2:first-child{margin-top:.1rem}
 sup,sub{line-height:0}
+.pb{height:.6rem;background:var(--bd);border-radius:99px;overflow:hidden;min-width:70px}
+.pb i{display:block;height:100%;background:var(--ok)}
+.prog{width:100%}
+.prog td:nth-child(2){width:40%}
+.done{color:var(--ok);font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -70,6 +75,7 @@ sup,sub{line-height:0}
 <button data-v="mc">Multiple Choice</button>
 <button data-v="calc">Rechenaufgaben</button>
 <button data-v="tests">Probetests</button>
+<button data-v="fort">Fortschritt</button>
 <button data-v="formeln">Formeln</button>
 </nav>
 </div></header>
@@ -340,7 +346,8 @@ function ansStr(p){if(p.t==='num'){const a=p.ans;if(typeof a==='number')return n
 let UID=0;
 function renderTask(task,mode,idx){
  const box=el('div','task');
- box.appendChild(el('h3','',(idx?idx+'. ':'')+task.title+` <span class="mut">· ${TOP[task.topic]}${mode==='test'?' · '+task.pts+' P.':''}</span>`));
+ const h3=el('h3','',(idx?idx+'. ':'')+task.title+` <span class="mut">· ${TOP[task.topic]}${mode==='test'?' · '+task.pts+' P.':''}</span>`);box.appendChild(h3);
+ const markDone=()=>{if(!h3.querySelector('.done'))h3.appendChild(el('span','done',' ✓ gelöst'))};if(mode!=='test'&&(load().done||{})[tid(task)]===1)markDone();
  box.appendChild(el('div','prompt',task.prompt));
  const mark=(i,ok)=>{i.classList.remove('okin','badin');i.classList.add(ok?'okin':'badin')};
  const ctrls=task.parts.map(p=>{const d=el('div','part'),c={ins:[]};if(p.label)d.appendChild(el('div','plabel',p.label));
@@ -362,14 +369,17 @@ function renderTask(task,mode,idx){
  function showSol(){if(solEl)return;solEl=el('div','sol','<strong>Richtige Antwort'+(task.parts.length>1?'en':'')+':</strong>'+task.parts.map(p=>'<div>'+(p.label?p.label+' ':'')+'<strong>'+ansStr(p)+'</strong></div>').join('')+'<div style="margin-top:.5rem"><strong>Lösungsweg:</strong> '+task.sol+'</div>');box.appendChild(solEl)}
  function lock(){ctrls.forEach(c=>c.ins.forEach(i=>i.disabled=true))}
  if(mode!=='test'){const b=el('div','btns'),chk=el('button','pri','Prüfen'),sb=el('button','','Lösung zeigen');b.style.margin='.6rem 0 0';
-  chk.onclick=()=>grade(false);sb.onclick=()=>{grade(true);showSol()};b.appendChild(chk);b.appendChild(sb);box.appendChild(b);
-  box.addEventListener('keydown',e=>{if(e.key==='Enter')grade(false)})}
+  chk.onclick=()=>{const s=grade(false);if(!solEl&&record(task,s))markDone()};sb.onclick=()=>{grade(true);showSol()};b.appendChild(chk);b.appendChild(sb);box.appendChild(b);
+  box.addEventListener('keydown',e=>{if(e.key==='Enter')chk.click()})}
  return{box,grade,showSol,lock}}
 /* ===== Speicher ===== */
 const KEY='wm_lernapp_v2';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
 function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const bonus=p=>p>=85?3:p>=70?2:p>=50?1:0;
+function tid(t){if(t._id)return t._id;const s=t.title+'|'+t.prompt+'|'+t.parts.map(p=>p.label+(p.opts?p.opts.join(','):'')).join('|');let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return t._id=h.toString(36)}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function record(task,s){const st=load(),id=tid(task),k=today();st.done=st.done||{};st.days=st.days||{};const d=st.days[k]=st.days[k]||{n:0,ok:0};d.n++;if(s===1){d.ok++;st.done[id]=1}else if(!st.done[id])st.done[id]=0;save(st);return st.done[id]===1}
 /* ===== Multiple-Choice-Fragen ===== */
 const MCQ=[];
 function q(topic,text,opts,ans,expl){const multi=Array.isArray(ans);MCQ.push(T(topic,multi?'Multiple Choice':'Single Choice',text,[multi?mc('',opts,ans):sc('',opts,ans)],expl))}
@@ -671,12 +681,12 @@ function runTest(main,k){const test=TESTS[k],total=test.tasks.reduce((s,t)=>s+t.
   const rows=rs.map((r,i)=>{const s=r.grade(true)*test.tasks[i].pts;pts+=s;r.showSol();r.lock();return`<tr><td>${i+1}. ${test.tasks[i].title}</td><td>${nstr(Math.round(s*10)/10)} / ${test.tasks[i].pts}</td></tr>`});
   const pct=Math.round(pts/total*1000)/10,b=bonus(pct),used=30*60-left;
   res.appendChild(el('div','card',`<h2>Auswertung ${test.name}</h2>${timeout?'<p class="fb bad">Die Zeit ist abgelaufen – der Test wurde automatisch abgegeben.</p>':''}<div class="big">${nstr(Math.round(pts*10)/10)} von ${total} Punkten = ${nstr(pct)} %</div><p>Das entspräche <strong>${b} Bonuspunkt${b===1?'':'en'}</strong> für die Klausur (ab 50 % → 1, ab 70 % → 2, ab 85 % → 3). Benötigte Zeit: ${Math.floor(used/60)} min ${used%60} s.</p><table class="info"><tr><th>Aufgabe</th><th>Punkte</th></tr>${rows.join('')}</table><p class="mut">Unten stehen bei jeder Aufgabe die richtigen Antworten und der Lösungsweg.</p>`));
-  tb.remove();fin2.remove();const st=load();st.tests=st.tests||{};if(!(st.tests[k]>=pct))st.tests[k]=pct;save(st);window.scrollTo(0,0)}
+  tb.remove();fin2.remove();const st=load();st.tests=st.tests||{};if(!(st.tests[k]>=pct))st.tests[k]=pct;st.hist=st.hist||[];st.hist.push({k,pct,t:Date.now()});save(st);window.scrollTo(0,0)}
  timerId=setInterval(()=>{left--;clock.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left<=300)clock.classList.add('warn');if(left<=0)submit(true)},1000);
  fin.onclick=fin2.onclick=()=>{if(confirm('Test wirklich abgeben? Danach sind keine Änderungen mehr möglich.'))submit(false)}}
 const VIEWS={
  home(main){main.appendChild(el('div','card',`<h2>Lernapp Wirtschaftsmathematik</h2><p>Zur Vorlesung <strong>Wirtschaftsmathematik</strong> (Prof. Dimpfl, Universität Hohenheim) – <strong>Kapitel 1 „Lineare Algebra“</strong>, <strong>Kapitel 2 „Differentiation und ihre Anwendung“</strong> und <strong>Kapitel 3 „Optimierung von Funktionen einer Variable“</strong>. Die Schreibweise folgt der Vorlesung; alle Aufgaben haben eigene Zahlen und Funktionen (keine Folienbeispiele).</p>`));
-  const g=el('div','grid');[['mc','Multiple Choice',MCQ.length+' Verständnisfragen mit Erklärung'],['calc','Rechenaufgaben',CALC.length+' Aufgaben mit Zahlen- und Matrixeingabe'],['tests','Probetests',TESTS.length+' Tests · je 30 Minuten · wie der Zwischentest'],['formeln','Formeln','Das Wichtigste aus Kapitel 1 bis 3 auf einen Blick']].forEach(([v,t,d])=>{const b=el('button','tile',`<small>${t}</small><span>${d}</span>`);b.onclick=()=>show(v);g.appendChild(b)});main.appendChild(g);
+  const g=el('div','grid');[['mc','Multiple Choice',MCQ.length+' Verständnisfragen mit Erklärung'],['calc','Rechenaufgaben',CALC.length+' Aufgaben mit Zahlen- und Matrixeingabe'],['tests','Probetests',TESTS.length+' Tests · je 30 Minuten · wie der Zwischentest'],['fort','Fortschritt','Gelöste Aufgaben, Lerntage und Testergebnisse'],['formeln','Formeln','Das Wichtigste aus Kapitel 1 bis 3 auf einen Blick']].forEach(([v,t,d])=>{const b=el('button','tile',`<small>${t}</small><span>${d}</span>`);b.onclick=()=>show(v);g.appendChild(b)});main.appendChild(g);
   main.appendChild(el('div','card',`<h2>Kapitel und Themen</h2><table class="info">${CHAP.map(([n,ks])=>`<tr><th>${n}</th><td>${ks.map(k=>TOP[k]).join(' · ')}</td></tr>`).join('')}</table><p class="mut">In „Multiple Choice“ und „Rechenaufgaben“ lässt sich oben ein ganzes Kapitel oder ein einzelnes Thema auswählen.</p>`));
   main.appendChild(el('div','card',`<h2>So laufen die Zwischentests</h2><ul><li>30 Minuten, digital auf ILIAS-ok in Präsenz (eigener Laptop mit Safe Exam Browser).</li><li>Freiwillig und unbenotet, aber bis zu 3 Bonuspunkte für die Klausur: unter 50 % → 0, ab 50 % → 1, ab 70 % → 2, ab 85 % → 3 Punkte.</li><li>Rund 9–10 Aufgaben, fast alle mit <strong>Zahlen- oder Matrixeingabe</strong>, nur wenige Single/Multiple Choice.</li><li>Brüche als z. B. <code>3/7</code> eingeben; gerundete Ergebnisse so genau wie in der Aufgabe verlangt.</li><li>Erlaubt sind nur die zugelassenen wissenschaftlichen Taschenrechner.</li></ul><p class="mut">Die beste Vorbereitung bleiben die Online-Aufgaben auf ILIAS-ok – diese App ergänzt sie, ersetzt sie aber nicht.</p>`));
   main.appendChild(el('div','card',`<h2>Eingabe-Hinweise</h2><ul><li>Ganze Zahlen, Dezimalzahlen (Punkt oder Komma) und Brüche wie <code>-3/2</code> werden akzeptiert.</li><li>Steht bei einer Aufgabe „auf 2 (3, 4) Dezimalstellen“, bitte genau so runden. Exakte Brüche sind immer erlaubt.</li><li>„Prüfen“ zeigt, was stimmt; „Lösung zeigen“ blendet Ergebnis und Lösungsweg ein.</li></ul>`))},
@@ -684,6 +694,17 @@ const VIEWS={
  calc(main){listView(main,CALC,'Rechenaufgaben','Aufgaben im Stil der ILIAS-Online-Aufgaben: Ergebnis eintippen, prüfen, bei Bedarf Lösungsweg ansehen. Erst selbst auf Papier rechnen!')},
  tests(main){const st=load().tests||{};main.appendChild(el('div','card',`<h2>Probetests</h2><p>Jeder Probetest dauert <strong>30 Minuten</strong> und ist wie ein Zwischentest aufgebaut: Test 1–3 zur Linearen Algebra, Test 4 zur Differentiation, Test 5 zu Differentiation und Optimierung. Während des Tests gibt es keine Rückmeldung; ausgewertet wird erst nach der Abgabe (oder automatisch, wenn die Zeit abgelaufen ist). Taschenrechner, Stift und Papier bereitlegen.</p>`));
   const g=el('div','grid');TESTS.forEach((t,k)=>{const b=el('button','tile',`<small>${t.name}</small><span>${t.tasks.length} Aufgaben · ${t.tasks.reduce((s,x)=>s+x.pts,0)} Punkte</span><span class="mut">${st[k]!==undefined?'Bestes Ergebnis: '+nstr(st[k])+' %':'noch nicht bearbeitet'}</span>`);b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==='tests'));runTest(main,k);window.scrollTo(0,0)};g.appendChild(b)});main.appendChild(g)},
+ fort(main){const st=load(),done=st.done||{},all=MCQ.concat(CALC),ok=t=>done[tid(t)]===1,tried=t=>done[tid(t)]===0;
+  const bar=(a,n)=>`<div class="pb"><i style="width:${n?Math.round(a/n*100):0}%"></i></div>`;
+  const row=(name,ts,th)=>{const a=ts.filter(ok).length,w=ts.filter(tried).length,c=th?'th':'td';return`<tr><${c}>${name}</${c}><td>${bar(a,ts.length)}</td><td>${a} / ${ts.length}${w?` <span class="mut">(+ ${w} versucht)</span>`:''}</td></tr>`};
+  const tot=all.filter(ok).length;
+  main.appendChild(el('div','card',`<h2>Fortschritt</h2><div class="big">${tot} von ${all.length} Aufgaben gelöst (${Math.round(tot/all.length*100)} %)</div>${bar(tot,all.length)}<p class="mut">Eine Aufgabe zählt als gelöst, wenn sie mit „Prüfen“ vollständig richtig beantwortet wurde, bevor die Lösung eingeblendet wurde. Gespeichert wird nur in diesem Browser auf diesem Gerät.</p><table class="info prog">${row('Multiple Choice',MCQ,true)+row('Rechenaufgaben',CALC,true)}</table>`));
+  main.appendChild(el('div','card',`<h2>Nach Kapitel und Thema</h2><table class="info prog">${CHAP.map(([n,ks])=>row(n,all.filter(t=>ks.indexOf(t.topic)>=0),true)+ks.map(k=>row(TOP[k],all.filter(t=>t.topic===k))).join('')).join('')}</table>`));
+  const days=Object.keys(st.days||{}).sort().slice(-14).reverse(),mx=Math.max.apply(null,days.map(d=>st.days[d].n).concat([1]));
+  main.appendChild(el('div','card','<h2>Verlauf der letzten Lerntage</h2>'+(days.length?`<table class="info prog"><tr><th>Tag</th><th>Geprüfte Antworten</th><th>davon richtig</th></tr>${days.map(d=>{const x=st.days[d];return`<tr><td>${d.split('-').reverse().join('.')}</td><td>${bar(x.n,mx)}</td><td>${x.ok} / ${x.n}</td></tr>`}).join('')}</table>`:'<p class="mut">Noch keine Aufgaben geprüft.</p>')));
+  const hist=(st.hist||[]).slice().reverse();
+  main.appendChild(el('div','card','<h2>Probetest-Verlauf</h2>'+(hist.length?`<table class="info"><tr><th>Datum</th><th>Test</th><th>Ergebnis</th><th>Bonuspunkte</th></tr>${hist.map(h=>{const d=new Date(h.t);return`<tr><td>${d.toLocaleDateString('de-DE')}, ${d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</td><td>${TESTS[h.k]?TESTS[h.k].name:'Test '+(h.k+1)}</td><td>${nstr(h.pct)} %${bar(h.pct,100)}</td><td>${bonus(h.pct)}</td></tr>`}).join('')}</table>`:'<p class="mut">Noch kein Probetest abgegeben.</p>')));
+  const rb=el('button','','Fortschritt zurücksetzen');rb.onclick=()=>{if(confirm('Gesamten Fortschritt (gelöste Aufgaben, Verlauf, Testergebnisse) wirklich löschen?')){save({});show('fort')}};main.appendChild(rb)},
  formeln(main){main.appendChild(el('div','card fs',FORMELN))}
 };
 function show(v){if(timerId){clearInterval(timerId);timerId=null}
